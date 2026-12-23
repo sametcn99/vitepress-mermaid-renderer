@@ -9,6 +9,7 @@ interface CommandOptions {
 
 interface WorkflowOptions {
   preview: boolean;
+  fromArchive: boolean;
   host: string;
   port: string;
 }
@@ -179,8 +180,10 @@ class TestWorkflow {
 
   async run() {
     await this.withDirectory(this.rootDir, async () => {
-      await this.cleanArtifacts();
-      await this.buildAndPack();
+      if (!this.options.fromArchive) {
+        await this.cleanArtifacts();
+        await this.buildAndPack();
+      }
       await this.setupTestProject();
     });
   }
@@ -303,6 +306,7 @@ const logger = new Logger();
  * Parses command-line flags for the local preview helper.
  *
  * Supported flags:
+ * - `--from-archive` installs the existing versioned archive without rebuilding.
  * - `--prepare-only` skips launching the preview server.
  * - `--host <value>` overrides the preview host.
  * - `--port <value>` overrides the preview port.
@@ -314,12 +318,18 @@ const parseWorkflowOptions = (argv: string[]): WorkflowOptions => {
   const args = [...argv];
   const options: WorkflowOptions = {
     preview: true,
+    fromArchive: false,
     host: '0.0.0.0',
     port: '4173',
   };
 
   while (args.length > 0) {
     const arg = args.shift();
+
+    if (arg === '--from-archive') {
+      options.fromArchive = true;
+      continue;
+    }
 
     if (arg === '--prepare-only') {
       options.preview = false;

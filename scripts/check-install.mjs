@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import {
   cpSync,
   readFileSync,
+  realpathSync,
   mkdirSync,
   mkdtempSync,
   writeFileSync,
@@ -39,7 +40,10 @@ assert.ok(
   ].includes(scenario) || /^upgrade-1\.\d+\.\d+$/.test(scenario),
 );
 const nonce = randomBytes(16).toString('base64');
-const root = mkdtempSync(join(tmpdir(), 'vmr-'));
+// On Windows os.tmpdir() may contain a DOS alias such as RUNNER~1.
+// Use the same canonical paths that Vite resolves for the workspace.
+const temp = realpathSync.native(process.env.RUNNER_TEMP || tmpdir());
+const root = mkdtempSync(join(temp, 'vmr-'));
 const workspace = ['workspace', 'turbo'].includes(scenario);
 const cwd = workspace ? join(root, 'site') : root;
 const runner = process.env.PM_CLI;
@@ -265,12 +269,45 @@ try {
   try {
     const page = await browser.newPage();
     const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(
+    page.on('pageerror', (e) => {
+      errors.push(e.message);
+      console.error('Page error', e.message);
+    });
+    page.on('response', (response) => {
+      if (response.status() >= 400)
+        console.error(response.status(), response.url());
+    });
+    page.on('requestfailed', (request) => {
+      console.error(
+        'Request failed',
+        request.url(),
+        request.failure()?.errorText,
+      );
+    });
+    page.on('console', (message) => {
+      if (message.type() === 'error')
+        console.error('Browser error', message.text());
+    });
+    const response = await page.goto(
       'http://127.0.0.1:' + server.address().port + subdir + 'check.html',
     );
+    assert.equal(response?.status(), 200, page.url());
     const first = page.locator('.mermaid-container').first();
-    await first.locator('.mermaid > svg').waitFor({ timeout: 16000 });
+    try {
+      await first.locator('.mermaid > svg').waitFor({ timeout: 16000 });
+    } catch (error) {
+      console.error(
+        'Fixture DOM',
+        await page.evaluate(() => ({
+          url: location.pathname,
+          title: document.title,
+          text: document.body.innerText.slice(0, 450),
+          diagrams: document.querySelectorAll('.mermaid-container').length,
+          fences: document.querySelectorAll('pre.language-mermaid').length,
+        })),
+      );
+      throw error;
+    }
     await first
       .locator('[role=status]')
       .filter({ hasText: 'Diagram loaded' })

@@ -35,9 +35,7 @@ jobs:
       - run: node --test scripts/release.test.mjs
       - run: cd docs && bun run docs:build
       - run: bun run test:docs && git diff --exit-code -- docs/vercel.json
-      - run: bun run smoke:prepare
-      - run: bunx playwright install --with-deps chromium firefox webkit
-      - run: bunx playwright test --workers=1
+      - run: bun run build && bun pm pack
       - name: Check packaged documentation container
         run: |
           docker build -f docs/Dockerfile -t vmr-docs:ci .
@@ -61,6 +59,25 @@ jobs:
           name: package
           path: vitepress-mermaid-renderer-*.tgz
           if-no-files-found: error
+
+  browser:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: package
+      - run: bun install --frozen-lockfile
+      - run: bun test.ts --from-archive --prepare-only
+      - run: bunx playwright install --with-deps chromium firefox webkit
+      - run: bunx playwright test --workers=1
 
   consumer:
     needs: build
@@ -95,7 +112,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
         include:
           - { os: windows-latest, node: 22, pm: npm, mermaid: '11.17.2', vp: '1.6.4', vue: '3.5.48', mode: fresh }
