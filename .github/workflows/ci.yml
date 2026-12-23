@@ -43,7 +43,13 @@ jobs:
           docker build -f docs/Dockerfile -t vmr-docs:ci .
           container=$(docker run -d -p 127.0.0.1:4781:80 vmr-docs:ci)
           trap 'docker rm -f "$container"' EXIT
-          curl --retry 8 --retry-connrefused --fail --silent http://127.0.0.1:4781/sitemap.xml -o "$RUNNER_TEMP/sitemap.xml"
+          # Docker can accept and reset a connection before VitePress is listening.
+          if ! curl --retry 30 --retry-delay 1 --retry-all-errors --retry-max-time 30 \
+              --max-time 4 --fail --silent --show-error \
+              http://127.0.0.1:4781/sitemap.xml -o "$RUNNER_TEMP/sitemap.xml"; then
+            docker logs "$container"
+            exit 1
+          fi
           node scripts/check-container.mjs http://127.0.0.1:4781
       - name: Verify all lockfiles
         run: |
