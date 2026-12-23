@@ -28,9 +28,19 @@ const server = deployment
             : new Response(null, { status: 404 });
         }
         if (!paths.has(path)) return new Response(null, { status: 404 });
-        const response = await middleware(request);
-        if (response.headers.get('content-type')?.startsWith('text/markdown'))
-          return response;
+        const response = middleware(request);
+        const target = response.headers.get('x-middleware-rewrite');
+        if (target) {
+          const url = new URL(target);
+          assert.equal(url.origin, new URL(request.url).origin);
+          const twin = Bun.file(root + url.pathname);
+          assert.ok(await twin.exists(), url.pathname);
+          const headers = new Headers(response.headers);
+          headers.delete('x-middleware-rewrite');
+          return new Response(request.method === 'HEAD' ? null : twin, {
+            headers,
+          });
+        }
         const file = Bun.file(
           root + path + (path.endsWith('/') ? 'index' : '') + '.html',
         );
@@ -55,7 +65,8 @@ try {
       new URL((path.replace(/\/$/, '') || '/index') + '.md', origin),
     );
     assert.equal(twin.status, 200, path);
-    assert.ok((await twin.text()).includes('Canonical HTML page:'), path);
+    const markdown = await twin.text();
+    assert.ok(markdown.includes('Canonical HTML page:'), path);
     for (const method of ['GET', 'HEAD']) {
       for (const accept of [
         'text/html',
@@ -74,11 +85,16 @@ try {
         assert.equal(
           res.headers.get('content-type')?.split(';')[0],
           md ? 'text/markdown' : 'text/html',
-          path,
+          [method, path, accept].join(' '),
         );
+        if (md)
+          assert.match(
+            res.headers.get('x-markdown-tokens') ?? '',
+            /^[1-9]\d*$/,
+          );
         const body = await res.text();
         if (method === 'HEAD') assert.equal(body, '');
-        else if (md) assert.ok(body.includes('Canonical HTML page:'), path);
+        else if (md) assert.equal(body, markdown, path);
         else {
           assert.match(body, /<title>[^<]+<\/title>/);
           assert.doesNotMatch(body, /404 \| VitePress|GPL-3\.0/);
