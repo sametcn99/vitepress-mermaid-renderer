@@ -60,6 +60,20 @@ test.describe('examples pages', () => {
       .toBe(30);
 
     for (let i = 0; i < 30; i += 1) {
+      const diagram = diagrams.nth(i);
+      const source = await diagram
+        .locator('.mermaid')
+        .first()
+        .getAttribute('aria-label');
+      if (process.env.SKIP_ZENUML === '1' && source?.includes('zenuml')) {
+        await expect(diagram.locator('.diagram-error')).toBeVisible();
+        await diagram.locator('.error-toggle-button').click();
+        await expect(diagram.locator('.error-details')).toContainText(
+          '@mermaid-js/mermaid-zenuml',
+        );
+        continue;
+      }
+      await expect(diagram.locator('.diagram-error')).toHaveCount(0);
       await expect(diagrams.nth(i).locator('.mermaid > svg')).toBeVisible({
         timeout: 30_000,
       });

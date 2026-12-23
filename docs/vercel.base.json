@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
   "buildCommand": "bun run docs:build",
   "outputDirectory": ".vitepress/dist",
   "headers": [

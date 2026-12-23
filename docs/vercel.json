@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
   "buildCommand": "bun run docs:build",
   "outputDirectory": ".vitepress/dist",
   "headers": [
@@ -123,7 +124,7 @@
         },
         {
           "key": "x-markdown-tokens",
-          "value": "2746"
+          "value": "2772"
         }
       ]
     },
@@ -167,7 +168,7 @@
         },
         {
           "key": "x-markdown-tokens",
-          "value": "2871"
+          "value": "2826"
         }
       ]
     },
@@ -211,7 +212,7 @@
         },
         {
           "key": "x-markdown-tokens",
-          "value": "915"
+          "value": "989"
         }
       ]
     },
@@ -299,12 +300,21 @@
         },
         {
           "key": "x-markdown-tokens",
-          "value": "1435"
+          "value": "1953"
         }
       ]
     },
     {
       "source": "/tr",
+      "headers": [
+        {
+          "key": "Vary",
+          "value": "Accept"
+        }
+      ]
+    },
+    {
+      "source": "/tr/",
       "headers": [
         {
           "key": "Vary",
@@ -343,7 +353,7 @@
         },
         {
           "key": "x-markdown-tokens",
-          "value": "2746"
+          "value": "2777"
         }
       ]
     },
@@ -387,7 +397,7 @@
         },
         {
           "key": "x-markdown-tokens",
-          "value": "2777"
+          "value": "2729"
         }
       ]
     },
@@ -431,7 +441,7 @@
         },
         {
           "key": "x-markdown-tokens",
-          "value": "897"
+          "value": "990"
         }
       ]
     },
@@ -519,12 +529,21 @@
         },
         {
           "key": "x-markdown-tokens",
-          "value": "656"
+          "value": "1205"
         }
       ]
     },
     {
       "source": "/zh",
+      "headers": [
+        {
+          "key": "Vary",
+          "value": "Accept"
+        }
+      ]
+    },
+    {
+      "source": "/zh/",
       "headers": [
         {
           "key": "Vary",
@@ -563,7 +582,7 @@
         },
         {
           "key": "x-markdown-tokens",
-          "value": "2746"
+          "value": "2767"
         }
       ]
     },
@@ -607,7 +626,7 @@
         },
         {
           "key": "x-markdown-tokens",
-          "value": "1851"
+          "value": "1828"
         }
       ]
     },
@@ -651,7 +670,7 @@
         },
         {
           "key": "x-markdown-tokens",
-          "value": "735"
+          "value": "801"
         }
       ]
     },
@@ -739,7 +758,7 @@
         },
         {
           "key": "x-markdown-tokens",
-          "value": "483"
+          "value": "801"
         }
       ]
     }

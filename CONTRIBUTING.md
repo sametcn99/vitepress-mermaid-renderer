@@ -35,7 +35,7 @@ completely new features and minor improvements to existing functionality.
 ### Prerequisites
 
 This project uses [Bun](https://bun.sh) as the package manager and runtime.
-Please ensure you have it installed.
+Use Bun 1.5.0 and Node.js 24 or 26. npm is used for isolated consumer installs.
 
 ### Setup
 
@@ -50,7 +50,9 @@ Please ensure you have it installed.
 3. Install dependencies:
 
    ```bash
-   bun install
+   bun install --frozen-lockfile
+   (cd docs && bun install --frozen-lockfile)
+   bunx playwright install chromium firefox webkit
    ```
 
 ### Local Development
@@ -58,7 +60,10 @@ Please ensure you have it installed.
 Run the automated test suite before opening a pull request:
 
 ```bash
+bun run lint
+bun run typecheck
 bun run test
+node --test scripts/release.test.mjs
 ```
 
 For a coverage report:
@@ -73,8 +78,22 @@ For the Playwright smoke test against the bundled VitePress example:
 bun run test:e2e
 ```
 
+After the smoke build, run the package and documentation checks.
+
+```bash
+bun run test:consumer 13.0.0 1.6.4 none
+bun run test:consumer 12.4.1 1.6.4 external
+(cd docs && bun run docs:build)
+bun run test:docs
+```
+
+The consumer test installs the tarball in a temporary project and compiles
+the public API with TypeScript 6 and 7. Vue tooling and ESLint use TypeScript 6.
+The manual release workflow defaults to a dry run. It verifies the current
+commit through CI and publishes the tested artifact only on an explicit live run.
+
 For the full testing strategy, source-to-test ownership map, and regression
-protocol, see [docs/testing.md](docs/testing.md).
+protocol, see [docs/content/en/testing.md](docs/content/en/testing.md).
 
 If you want to preview the packaged plugin in the bundled VitePress example, use
 the provided helper script which cleans, builds, packs, and runs a test

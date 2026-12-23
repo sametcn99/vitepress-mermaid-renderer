@@ -325,8 +325,7 @@ timeline
 
 ## ZenUML Sequence Diagram
 
-> 需要可选的 `@mermaid-js/mermaid-zenuml`
-> 包（`npm i @mermaid-js/mermaid-zenuml`）。仅在渲染 `zenuml` 图表时才会懒加载。
+> Mermaid 13 内置 ZenUML。Mermaid 11 和 12 用户请运行 `npm i @mermaid-js/mermaid-zenuml@1`.
 
 ```mermaid
 zenuml

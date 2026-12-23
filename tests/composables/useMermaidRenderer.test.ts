@@ -8,13 +8,17 @@ import {
 
 const mermaidMocks = vi.hoisted(() => ({
   initialize: vi.fn(),
+  render: vi.fn(),
   run: vi.fn(),
   registerExternalDiagrams: vi.fn(),
+  getRegisteredDiagramsMetadata: vi.fn(() => [] as { id: string }[]),
 }));
 
 vi.mock('mermaid', () => ({
   default: {
     initialize: mermaidMocks.initialize,
+    getRegisteredDiagramsMetadata: mermaidMocks.getRegisteredDiagramsMetadata,
+    render: mermaidMocks.render,
     run: mermaidMocks.run,
     registerExternalDiagrams: mermaidMocks.registerExternalDiagrams,
   },
@@ -80,6 +84,47 @@ describe('useMermaidRenderer', () => {
     document.body.innerHTML = '';
   });
 
+  it.each([
+    ['', 42, 2],
+    ['Label', 42, 1],
+    ['', 0, 1],
+  ] as const)(
+    'recovers stripped HTML labels (%s, width %i) without relaxing security',
+    async (content, width, count) => {
+      const wrapper = mountHost({
+        config: { htmlLabels: true, securityLevel: 'strict' },
+      });
+      mermaidMocks.run.mockImplementationOnce(({ nodes }) => {
+        nodes[0].innerHTML =
+          '<svg><g class="node"><g class="label"><foreignObject width="' +
+          width +
+          '" height="20">' +
+          content +
+          '</foreignObject></g></g></svg>';
+        nodes[0].setAttribute('data-processed', 'true');
+      });
+      const host = wrapper.vm as unknown as HostExpose;
+      await host.renderMermaidDiagram('mermaid-host', 'flowchart LR; A-->B');
+      expect(mermaidMocks.run).toHaveBeenCalledTimes(count);
+      if (count === 2) {
+        expect(mermaidMocks.initialize.mock.calls[1][0]).toMatchObject({
+          htmlLabels: false,
+          securityLevel: 'strict',
+          flowchart: { htmlLabels: false },
+        });
+        expect(
+          document
+            .getElementById('mermaid-host')
+            ?.hasAttribute('data-processed'),
+        ).toBe(false);
+      }
+      expect(mermaidMocks.initialize).toHaveBeenLastCalledWith(
+        expect.objectContaining({ htmlLabels: true, securityLevel: 'strict' }),
+      );
+      wrapper.unmount();
+    },
+  );
+
   describe('detectDiagramType', () => {
     it.each([
       ['flowchart LR\nA-->B', 'flowchart'],
@@ -100,10 +145,15 @@ describe('useMermaidRenderer', () => {
     });
   });
 
-  it('calls mermaid.initialize on mount and merges defaults with user config', async () => {
+  it('defers mermaid.initialize until the first render and merges defaults with user config', async () => {
     const wrapper = mountHost({ config: { theme: 'dark' } });
     await nextTick();
 
+    expect(mermaidMocks.initialize).not.toHaveBeenCalled();
+    await (wrapper.vm as unknown as HostExpose).renderMermaidDiagram(
+      'mermaid-host',
+      'graph LR;A-->B',
+    );
     expect(mermaidMocks.initialize).toHaveBeenCalledTimes(1);
     const arg = mermaidMocks.initialize.mock.calls[0]![0];
     expect(arg.theme).toBe('dark');
@@ -116,6 +166,10 @@ describe('useMermaidRenderer', () => {
     const wrapper = mountHost();
     await nextTick();
 
+    await (wrapper.vm as unknown as HostExpose).renderMermaidDiagram(
+      'mermaid-host',
+      'graph LR;A-->B',
+    );
     const config = mermaidMocks.initialize.mock.calls[0]![0];
     const diagramConfigKeys = [
       'flowchart',
@@ -349,4 +403,77 @@ describe('useMermaidRenderer', () => {
     );
     wrapper.unmount();
   });
+
+  it('uses built-in ZenUML without registering a second renderer', async () => {
+    mermaidMocks.getRegisteredDiagramsMetadata.mockReturnValueOnce([
+      { id: 'zenuml' },
+    ]);
+    const wrapper = mountHost();
+    const expose = wrapper.vm as unknown as HostExpose;
+    await expose.renderMermaidDiagram(
+      'mermaid-host',
+      '---\ntitle: Test\n---\n%% Comment\nzenuml\nA->B: order',
+    );
+    expect(mermaidMocks.getRegisteredDiagramsMetadata).toHaveBeenCalled();
+    expect(mermaidMocks.registerExternalDiagrams).not.toHaveBeenCalled();
+    expect(mermaidMocks.run).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+  });
+  it('drops queued work when a component is removed before loading the engine', async () => {
+    const onRenderComplete = vi.fn();
+    const wrapper = mountHost({ onRenderComplete });
+    const expose = wrapper.vm as unknown as HostExpose;
+    const pending = expose.renderMermaidDiagram(
+      'mermaid-host',
+      'graph LR\n A-->B',
+    );
+    wrapper.unmount();
+    await pending;
+    expect(mermaidMocks.run).not.toHaveBeenCalled();
+    expect(onRenderComplete).not.toHaveBeenCalled();
+  });
+
+  it('isolates the raster render and restores the engine after invalid SVG', async () => {
+    const wrapper = mountHost({ config: { theme: 'forest' } });
+    const api = (wrapper.vm as unknown as HostExpose).state;
+    await expect(api.rasterSource!()).rejects.toThrow('unavailable');
+    await api.renderMermaidDiagram('mermaid-host', 'flowchart LR\n A-->B');
+    const count = document.body.children.length;
+    mermaidMocks.render.mockResolvedValueOnce({
+      svg: '<svg xmlns="http://www.w3.org/2000/svg"><text>Ready</text></svg>',
+    });
+    expect((await api.rasterSource!()).textContent).toContain('Ready');
+    expect(mermaidMocks.initialize).toHaveBeenCalledWith(
+      expect.objectContaining({ htmlLabels: false }),
+    );
+    mermaidMocks.render.mockResolvedValueOnce({ svg: '<broken/>' });
+    await expect(api.rasterSource!()).rejects.toThrow('Invalid SVG');
+    expect(document.body.children).toHaveLength(count);
+    expect(mermaidMocks.initialize).toHaveBeenLastCalledWith(
+      expect.objectContaining({ theme: 'forest' }),
+    );
+    wrapper.unmount();
+  });
+  it.each(['gitGraph', 'C4Context'])(
+    'sets a responsive viewBox on %s',
+    async (code) => {
+      const wrapper = mountHost();
+      wrapper.element.classList.add('diagram-wrapper');
+      mermaidMocks.run.mockImplementationOnce(async ({ nodes }) => {
+        nodes[0].innerHTML = '<svg width="300" height="100"></svg>';
+        nodes[0].firstElementChild.getBBox = () => ({
+          width: 300,
+          height: 100,
+        });
+      });
+      await (wrapper.vm as unknown as HostExpose).renderMermaidDiagram(
+        'mermaid-host',
+        code,
+      );
+      const svg = wrapper.get('svg');
+      expect(svg.attributes('viewBox')).toBe('0 0 300 100');
+      expect(svg.attributes('width')).toBeUndefined();
+      wrapper.unmount();
+    },
+  );
 });

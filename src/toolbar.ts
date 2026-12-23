@@ -193,7 +193,18 @@ export type ToolbarTooltipText = Record<ToolbarTooltipKey, string>;
 /**
  * Fully-resolved localized text map for every toolbar string.
  */
-export type ToolbarText = Record<ToolbarTextKey, string>;
+export type ToolbarText = Record<ToolbarTextKey, string> &
+  Partial<
+    Record<
+      | 'diagramLabel'
+      | 'loading'
+      | 'loaded'
+      | 'copyFailed'
+      | 'downloadFailed'
+      | 'closeDialog',
+      string
+    >
+  >;
 
 /**
  * Partial localized text override accepted from consumers.
@@ -753,6 +764,13 @@ export const DEFAULT_TOOLBAR_CONFIG: ResolvedToolbarConfig = {
   i18n: {
     localeIndex: 'root',
     tooltips: {
+      diagramLabel: 'Interactive Mermaid diagram',
+      loading: 'Loading diagram…',
+      loaded: 'Diagram loaded',
+      copyFailed:
+        'Failed to copy to clipboard. Your browser might not support this feature.',
+      downloadFailed: 'Download failed. Try SVG instead.',
+      closeDialog: 'Close diagram',
       zoomIn: 'Zoom In',
       zoomOut: 'Zoom Out',
       resetView: 'Reset View',
@@ -956,7 +974,7 @@ const isNonEmptyString = (value: unknown): value is string =>
  * non-empty value for `key`.
  */
 const pickTooltip = (
-  key: ToolbarTextKey,
+  key: keyof ToolbarText,
   ...sources: Array<ToolbarTextOverrides | undefined>
 ): string | undefined => {
   for (const source of sources) {
@@ -992,26 +1010,11 @@ export const resolveToolbarI18n = (
   const globalOverrides = i18n?.tooltips;
   const defaults = DEFAULT_TOOLBAR_CONFIG.i18n.tooltips;
 
-  const keys: ToolbarTextKey[] = [
-    'zoomIn',
-    'zoomOut',
-    'resetView',
-    'copyCode',
-    'copyCodeCopied',
-    'toggleFullscreen',
-    'download',
-    'renderErrorText',
-    'toggleErrorDetailsText',
-    'toggleErrorDetailsHideText',
-    'toggleToolbarExpand',
-    'toggleToolbarCollapse',
-  ];
-
-  const tooltips = keys.reduce((acc, key) => {
-    acc[key] =
-      pickTooltip(key, localeOverrides, globalOverrides) ?? defaults[key];
-    return acc;
-  }, {} as ToolbarText);
+  const tooltips = { ...defaults };
+  for (const key of Object.keys(defaults) as (keyof ToolbarText)[]) {
+    const override = pickTooltip(key, localeOverrides, globalOverrides);
+    if (override) tooltips[key] = override;
+  }
 
   return { localeIndex, tooltips };
 };

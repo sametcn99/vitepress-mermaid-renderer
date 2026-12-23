@@ -1,0 +1,6 @@
+self-hosted-runner:
+  labels:
+    - vmr-device
+    - safari
+    - ios
+    - android

@@ -73,7 +73,7 @@ body.mermaid-dialog-open {
   `--mermaid-control-*` tokens (see `.mobile-controls`), so a change to the
   toolbar's design never has to be made twice.
 */
-.controls {
+:where(.mermaid-container) .controls {
   position: absolute;
   bottom: 0.75rem;
   right: 0.75rem;
@@ -101,28 +101,28 @@ body.mermaid-dialog-open {
   color: var(--mermaid-control-text);
 }
 
-.controls.toolbar-vertical-top {
+:where(.mermaid-container) .controls.toolbar-vertical-top {
   top: 0.75rem;
   bottom: auto;
 }
 
-.controls.toolbar-vertical-bottom {
+:where(.mermaid-container) .controls.toolbar-vertical-bottom {
   bottom: 0.75rem;
   top: auto;
 }
 
-.controls.toolbar-horizontal-left {
+:where(.mermaid-container) .controls.toolbar-horizontal-left {
   left: 0.75rem;
   right: auto;
 }
 
-.controls.toolbar-horizontal-right {
+:where(.mermaid-container) .controls.toolbar-horizontal-right {
   right: 0.75rem;
   left: auto;
 }
 
 /* Toolbar button group, shared by both modes */
-.controls .toolbar-items {
+:where(.mermaid-container) .controls .toolbar-items {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
@@ -130,7 +130,7 @@ body.mermaid-dialog-open {
 }
 
 /* Extra wrapper the mobile toolbar puts around toggle + button group */
-.mobile-utility-controls {
+:where(.mermaid-container) .mobile-utility-controls {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -145,7 +145,7 @@ body.mermaid-dialog-open {
   padding keeps the desktop buttons compact. Icons inherit `currentColor`
   so a single `color` change drives both idle and hover states.
 */
-.controls button {
+:where(.mermaid-container) .controls button {
   position: relative;
   display: grid;
   place-items: center;
@@ -160,28 +160,28 @@ body.mermaid-dialog-open {
   transition: all 0.2s ease;
 }
 
-.controls button:hover {
+:where(.mermaid-container) .controls button:hover {
   background: var(--vp-c-bg-soft);
   color: var(--mermaid-control-text-active);
   transform: translateY(-1px);
 }
 
-.controls button:active {
+:where(.mermaid-container) .controls button:active {
   transform: translateY(0);
 }
 
-.controls button svg {
+:where(.mermaid-container) .controls button svg {
   width: var(--mermaid-control-icon-size);
   height: var(--mermaid-control-icon-size);
   transition: transform 0.2s ease;
 }
 
-.controls button:hover svg {
+:where(.mermaid-container) .controls button:hover svg {
   transform: scale(1.1);
 }
 
 /* Collapsible toolbar */
-.controls.is-collapsed .toolbar-toggle svg {
+:where(.mermaid-container) .controls.is-collapsed .toolbar-toggle svg {
   transform: rotate(180deg);
 }
 
@@ -189,7 +189,7 @@ body.mermaid-dialog-open {
   The collapsed rotation is more specific than `button:hover svg`, so the
   hover scale has to be restated here or it would be dropped while collapsed.
 */
-.controls.is-collapsed .toolbar-toggle:hover svg {
+:where(.mermaid-container) .controls.is-collapsed .toolbar-toggle:hover svg {
   transform: rotate(180deg) scale(1.1);
 }
 
@@ -200,7 +200,7 @@ body.mermaid-dialog-open {
   mobile toolbar is the same design at a touch-friendly scale rather than a
   second, separately maintained one.
 */
-.mobile-controls {
+:where(.mermaid-container) .mobile-controls {
   display: none;
   --mermaid-control-padding: 0.5rem;
   --mermaid-control-gap: 0.5rem;
@@ -209,7 +209,7 @@ body.mermaid-dialog-open {
 }
 
 /* Common styles */
-.zoom-level {
+:where(.mermaid-container) .zoom-level {
   min-width: 3.25rem;
   text-align: center;
   font-size: 0.75rem;
@@ -224,21 +224,21 @@ body.mermaid-dialog-open {
 
 /* Responsive behavior */
 @media (max-width: 768px) {
-  .desktop-controls {
+  :where(.mermaid-container) .desktop-controls {
     display: none;
   }
 
-  .mobile-controls {
+  :where(.mermaid-container) .mobile-controls {
     display: inline-flex;
   }
 }
 
 @media (min-width: 769px) {
-  .mobile-controls {
+  :where(.mermaid-container) .mobile-controls {
     display: none;
   }
 
-  .desktop-controls {
+  :where(.mermaid-container) .desktop-controls {
     display: inline-flex;
   }
 }
@@ -253,7 +253,7 @@ body.mermaid-dialog-open {
   transform: translateY(0) !important;
 }
 
-.diagram-wrapper {
+:where(.mermaid-container) .diagram-wrapper {
   overflow: hidden;
   position: absolute;
   inset: 0;
@@ -304,16 +304,16 @@ body.mermaid-dialog-open {
   }
 }
 
-.mermaid {
+:where(.mermaid-container) .mermaid {
   transition: opacity 0.3s ease-in-out;
 }
 
-.mermaid-viewport {
+:where(.mermaid-container) .mermaid-viewport {
   transform-origin: center center;
   display: inline-block;
 }
 
-.mermaid-zooming {
+:where(.mermaid-container) .mermaid-zooming {
   transition: transform 0.3s ease;
 }
 
@@ -334,12 +334,12 @@ body.mermaid-dialog-open {
   background: transparent !important;
 }
 
-.mermaid-rendering {
+:where(.mermaid-container) .mermaid-rendering {
   opacity: 0.5;
   position: relative;
 }
 
-.mermaid-rendering::after {
+:where(.mermaid-container) .mermaid-rendering::after {
   content: '';
   position: absolute;
   top: 50%;
@@ -359,7 +359,7 @@ body.mermaid-dialog-open {
   }
 }
 
-.copied-notification {
+:where(.mermaid-container) .copied-notification {
   position: absolute;
   bottom: 100%;
   left: 50%;
@@ -396,14 +396,14 @@ body.mermaid-dialog-open {
   }
 }
 
-.visible-controls {
+:where(.mermaid-container) .visible-controls {
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
 }
 
 /* Error display styles */
-.diagram-error {
+:where(.mermaid-container) .diagram-error {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -418,7 +418,7 @@ body.mermaid-dialog-open {
   z-index: 10;
 }
 
-.error-message {
+:where(.mermaid-container) .error-message {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -426,12 +426,12 @@ body.mermaid-dialog-open {
   font-weight: 500;
 }
 
-.diagram-error .error-message svg {
+:where(.mermaid-container) .diagram-error .error-message svg {
   stroke: var(--vp-c-danger);
   flex-shrink: 0;
 }
 
-.error-toggle-button {
+:where(.mermaid-container) .error-toggle-button {
   margin-left: auto;
   background: var(--vp-c-bg);
   border: 1px solid var(--vp-c-border);
@@ -442,12 +442,12 @@ body.mermaid-dialog-open {
   transition: all 0.2s ease;
 }
 
-.error-toggle-button:hover {
+:where(.mermaid-container) .error-toggle-button:hover {
   background: var(--vp-c-bg-mute);
   transform: translateY(-1px);
 }
 
-.error-details {
+:where(.mermaid-container) .error-details {
   margin-top: 1rem;
   padding: 1rem;
   background: var(--vp-c-bg);
@@ -470,7 +470,7 @@ body.mermaid-dialog-open {
 }
 
 /* Visually hidden but screen-reader accessible */
-.sr-only {
+:where(.mermaid-container) .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -483,23 +483,24 @@ body.mermaid-dialog-open {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mermaid {
+  :where(.mermaid-container) .mermaid-zooming,
+  :where(.mermaid-container) .mermaid {
     transition: none !important;
   }
-  .mermaid-rendering::after {
+  :where(.mermaid-container) .mermaid-rendering::after {
     animation: none !important;
   }
-  .copied-notification {
+  :where(.mermaid-container) .copied-notification {
     animation: none !important;
     opacity: 1;
   }
-  .controls {
+  :where(.mermaid-container) .controls {
     transition: none !important;
   }
-  .controls button {
+  :where(.mermaid-container) .controls button {
     transition: none !important;
   }
-  .controls button svg {
+  :where(.mermaid-container) .controls button svg {
     transition: none !important;
   }
 }

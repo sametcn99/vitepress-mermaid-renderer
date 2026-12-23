@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.3.0
+
+- Support Mermaid 13 including built-in ZenUML. Keep Mermaid 11 and 12
+  with optional ZenUML. Load Mermaid only for visible diagrams.
+- Ship module-scoped TypeScript declarations and the complete CSS entry.
+- Add renderer navigation options, bounded zoom, unique toolbar targets,
+  localized status messages and keyboard handling for modal dialogs.
+- Release detached Vue roots and keep offscreen blocks observed when new
+  content is inserted. Preserve nested diagram defaults on reconfiguration.
+- Prepare SVG text labels for canvas exports, bound the image size and
+  offer an SVG download when raster conversion fails.
+- Restore missing labels on early Mermaid 11 builds and support Vue 3.0
+  runtimes. Defer diagrams inside hidden panels until layout is available.
+- Preserve wheel and toolbar input order, improve dark edge contrast and
+  export raster images from diagrams that retain HTML labels.
+- Update the multilingual site, its clean URLs and Markdown negotiation.
+  Validate the packed library independently of the repository dependencies.
+
+## 1.2.3
+
+- Changed the package license to MIT.
+
 ## 1.2.2
 
 ### Changed in 1.2.2

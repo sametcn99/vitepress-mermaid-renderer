@@ -222,20 +222,15 @@ colour to get outlined buttons in both modes:
 
 ## Configurable zoom limits
 
-Zoom boundaries are customisable through `MermaidNavigationOptions`:
+Set navigation limits on the shared renderer. The defaults are 0.2, 10 and 1.2.
 
 ```typescript
-import { useMermaidNavigation } from 'vitepress-mermaid-renderer';
+import { createMermaidRenderer } from 'vitepress-mermaid-renderer';
 
-const { zoomIn, zoomOut, resetView } = useMermaidNavigation({
-  minScale: 0.1, // default 0.2
-  maxScale: 20, // default 10
-  zoomStep: 1.5, // default 1.2
+createMermaidRenderer({
+  navigation: { minScale: 0.1, maxScale: 20, zoomStep: 1.5 },
 });
 ```
-
-This is useful for accessibility or diagram-specific customisaton where the
-default zoom range is too narrow or too wide.
 
 ## Reduced motion
 

@@ -11,6 +11,9 @@ safety for the VitePress Mermaid Renderer plugin.
 | `bun run test:watch`    | Re-runs Vitest in watch mode for local development.          |
 | `bun run test:coverage` | Runs Vitest with V8 coverage and prints a summary.           |
 | `bun run test:e2e`      | Builds the test project and runs the Playwright smoke suite. |
+| `bun run typecheck`     | Checks Vue components and TypeScript.                        |
+| `bun run test:docs`     | Checks HTML and Markdown after the docs build.               |
+| `bun run test:consumer` | Tests the packed archive in an isolated project.             |
 | `bun run lint`          | Runs ESLint across the workspace.                            |
 | `bun run build`         | Produces the publishable bundle and `.d.ts` outputs.         |
 
@@ -85,3 +88,39 @@ When a bug surfaces, follow this protocol before shipping a fix:
   composable internals without exporting them from production code.
 - For Playwright specs, scope toolbar selectors to `.desktop-controls` to avoid
   strict-mode collisions with the mobile control row.
+
+## Compatibility checks
+
+Build the archive and install it in a temporary project. The arguments select
+the package manager, Mermaid, VitePress, Vue and the installation scenario. The
+standalone case deliberately omits VitePress to test Vue's lower bound.
+
+```sh
+bun run smoke:prepare
+bunx playwright install chromium firefox webkit
+bun run test:install npm 11.0.0 1.6.4 3.5.48 fresh
+bun run test:install npm 12.4.1 1.6.4 3.5.48 upgrade-1.2.3
+bun run test:install npm 13.0.0 1.6.4 3.5.48 workspace
+bun run test:install npm 11.17.2 none 3.0.0 standalone
+bunx playwright test --workers=1
+```
+
+The installation runner checks the generated HTML, text inside the rendered SVG,
+browser exceptions and toolbar zoom. The supported manager names are `npm`,
+`bun`, `pnpm`, `yarn1`, `yarn4` and `yarn-pnp`. Use the matching executable on
+PATH or set `PM_CLI` to its JavaScript entry point. For Turbo, set `TURBO_BIN`
+or install the Turbo CLI. The `init` case copies an existing VitePress scaffold
+from `INIT_PROJECT`.
+
+The coverage gate requires 90% of lines, statements and functions plus 85% of
+branches. Playwright runs the shared suite on Chromium, Firefox and WebKit.
+Chromium tests the native clipboard. Firefox and WebKit use an in-memory
+adapter. Chromium also checks axe rules, pixel restoration after zoom, touch
+emulation, 100 client-side navigations, lazy loading and three download formats
+across 30 diagrams in two themes.
+
+The manual preview workflow checks an existing public Vercel URL. For optional
+device checks, use a trusted self-hosted runner with the labels `vmr-device` and
+`safari`, `ios` or `android`. Start SafariDriver on port 4444 or Appium on port
+4723, with the matching driver and `DEVICE_UDID` in the runner environment for
+mobile devices. The workflow does not deploy a site.

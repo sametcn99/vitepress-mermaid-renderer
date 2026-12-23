@@ -30,9 +30,14 @@
     "vitepress": "^1.6.4"
   },
   "dependencies": {
-    "mermaid": "^11.16.1"
+    "mermaid": "^12.4.1",
+    "vue": "^3.5.48",
+    "@mermaid-js/mermaid-zenuml": "^1.0.1"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.13.0"
+  },
+  "overrides": {
+    "vite": "6.4.6"
   }
 }

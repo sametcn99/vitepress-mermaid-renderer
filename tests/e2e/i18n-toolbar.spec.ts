@@ -1,3 +1,4 @@
+import { setupClipboard } from './clipboard';
 import { expect, test } from '@playwright/test';
 
 /**
@@ -60,7 +61,7 @@ test('copy success text is translated under /tr/', async ({
   page,
   context,
 }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await setupClipboard(context);
   await page.goto('/tr/examples/basic');
 
   const diagram = page.locator('.mermaid-container').first();

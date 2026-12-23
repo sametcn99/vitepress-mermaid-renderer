@@ -16,26 +16,29 @@ do not use Bun.
 ::: code-group
 
 ```bash [bun]
-bun add vitepress-mermaid-renderer
+bun add vitepress-mermaid-renderer@^1.3.0 mermaid@12
 ```
 
 ```bash [npm]
-npm install vitepress-mermaid-renderer
+npm install vitepress-mermaid-renderer@^1.3.0 mermaid@12
 ```
 
 ```bash [yarn]
-yarn add vitepress-mermaid-renderer
+yarn add vitepress-mermaid-renderer@^1.3.0 mermaid@12
 ```
 
 ```bash [pnpm]
-pnpm add vitepress-mermaid-renderer
+pnpm add vitepress-mermaid-renderer@^1.3.0 mermaid@12
 ```
 
 :::
 
-Mermaid and Vue are peer dependencies, so your VitePress project must also
-provide compatible versions. The docs project uses Mermaid `^11.16.1`, Vue
-through VitePress, and VitePress `^1.6.4`.
+Renderer 1.3 supports Vue 3 and Mermaid 11, 12 and 13. The examples run on
+VitePress 1.6.4 and Mermaid 12.4.1. VitePress 2 alpha support is experimental.
+
+When upgrading to Mermaid 13, remove the separate `@mermaid-js/mermaid-zenuml`
+dependency. Version 1.0.1 only accepts Mermaid 10–12. Existing Mermaid 11 and 12
+projects can keep the plugin for ZenUML.
 
 ## Link the renderer inside your `.vitepress/theme`
 
@@ -44,7 +47,7 @@ Create or edit `.vitepress/theme/index.ts` and bootstrap the renderer in the
 into the toolbar i18n API.
 
 ```typescript
-import { h, nextTick, watch } from 'vue';
+import { h, defineComponent, onMounted, watch } from 'vue';
 import type { Theme } from 'vitepress';
 import DefaultTheme from 'vitepress/theme';
 import { useData } from 'vitepress';
@@ -77,51 +80,46 @@ const toolbarLocales = {
 
 export default {
   extends: DefaultTheme,
-  Layout: () => {
-    const { isDark, localeIndex } = useData();
+  Layout: defineComponent({
+    setup() {
+      const { isDark, localeIndex } = useData();
 
-    const initMermaid = () => {
-      const mermaidRenderer = createMermaidRenderer({
-        theme: isDark.value ? 'dark' : 'forest',
-      });
-      mermaidRenderer.setToolbar({
-        showLanguageLabel: false,
-        downloadFormat: 'svg',
-        fullscreenMode: 'browser',
-        desktop: {
-          copyCode: 'enabled',
-          toggleFullscreen: 'enabled',
-          resetView: 'enabled',
-          zoomOut: 'enabled',
-          zoomIn: 'enabled',
-          zoomLevel: 'enabled',
-          download: 'enabled',
-        },
-        fullscreen: {
-          copyCode: 'disabled',
-          toggleFullscreen: 'enabled',
-          resetView: 'disabled',
-          zoomLevel: 'disabled',
-          download: 'enabled',
-        },
-        i18n: {
-          localeIndex: localeIndex.value,
-          locales: toolbarLocales,
-        },
-      });
-    };
+      const initMermaid = () => {
+        const mermaidRenderer = createMermaidRenderer({
+          theme: isDark.value ? 'dark' : 'forest',
+        });
+        mermaidRenderer.setToolbar({
+          showLanguageLabel: false,
+          downloadFormat: 'svg',
+          fullscreenMode: 'browser',
+          desktop: {
+            copyCode: 'enabled',
+            toggleFullscreen: 'enabled',
+            resetView: 'enabled',
+            zoomOut: 'enabled',
+            zoomIn: 'enabled',
+            zoomLevel: 'enabled',
+            download: 'enabled',
+          },
+          fullscreen: {
+            copyCode: 'disabled',
+            toggleFullscreen: 'enabled',
+            resetView: 'disabled',
+            zoomLevel: 'disabled',
+            download: 'enabled',
+          },
+          i18n: {
+            localeIndex: localeIndex.value,
+            locales: toolbarLocales,
+          },
+        });
+      };
 
-    nextTick(() => initMermaid());
-
-    watch(
-      () => [isDark.value, localeIndex.value] as const,
-      () => {
-        initMermaid();
-      },
-    );
-
-    return h(DefaultTheme.Layout);
-  },
+      onMounted(initMermaid);
+      watch([isDark, localeIndex], initMermaid, { flush: 'post' });
+      return () => h(DefaultTheme.Layout);
+    },
+  }),
 } satisfies Theme;
 ```
 

@@ -201,9 +201,17 @@ export interface MermaidNavigationActions {
 export function useMermaidNavigation(
   options: MermaidNavigationOptions = {},
 ): MermaidNavigationState & MermaidNavigationActions {
-  const MIN_SCALE = options.minScale ?? 0.2;
-  const MAX_SCALE = options.maxScale ?? 10;
-  const ZOOM_STEP = options.zoomStep ?? 1.2;
+  /** Always allow the fitted view (1x), even with invalid custom bounds. */
+  const clamp = (value: number) => {
+    const { minScale = 0.2, maxScale = 10 } = options;
+    const min = minScale > 0 && minScale <= 1 ? minScale : 0.2;
+    const max = Number.isFinite(maxScale) && maxScale >= 1 ? maxScale : 10;
+    return Math.min(max, Math.max(min, value));
+  };
+  const step = () =>
+    Number.isFinite(options.zoomStep) && options.zoomStep! > 1
+      ? options.zoomStep!
+      : 1.2;
 
   // State
   const scale = ref(1);
@@ -262,7 +270,9 @@ export function useMermaidNavigation(
     clientX: number,
     clientY: number,
   ) => {
-    if (newScale < MIN_SCALE || newScale > MAX_SCALE) return;
+    if (!Number.isFinite(newScale)) return;
+    newScale = clamp(newScale);
+    if (scale.value === newScale) return;
 
     const previousScale = scale.value;
     scale.value = newScale;
@@ -274,21 +284,11 @@ export function useMermaidNavigation(
     });
   };
 
-  /** Increases the zoom level by {@link ZOOM_STEP}. */
   const zoomIn = () => {
-    scale.value = scale.value * ZOOM_STEP;
+    scale.value = clamp(scale.value * step());
   };
-
-  /**
-   * Decreases the zoom level by {@link ZOOM_STEP}. The minimum zoom
-   * scale is clamped at {@link MIN_SCALE} to prevent the diagram from
-   * becoming invisible.
-   */
   const zoomOut = () => {
-    if (scale.value > MIN_SCALE) {
-      // Prevent extreme zooming out
-      scale.value = scale.value / ZOOM_STEP;
-    }
+    scale.value = clamp(scale.value / step());
   };
 
   /** Resets zoom and pan to the initial state (`scale = 1`, translate `0,0`). */

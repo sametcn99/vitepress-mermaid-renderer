@@ -1,15 +1,25 @@
+import { setupClipboard } from './clipboard';
 import { expect, test } from '@playwright/test';
 
 /**
  * Exercises toolbar controls (zoom, reset, copy) on rendered diagrams.
  */
 test.describe('toolbar interactions', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, context }, testInfo) => {
+    if (testInfo.title.includes('copy button')) await setupClipboard(context);
     await page.goto('/examples/basic');
     await expect(page.locator('.mermaid-container').first()).toBeVisible();
-    await expect(
-      page.locator('.mermaid-container').first().locator('.mermaid > svg'),
-    ).toBeVisible();
+    const diagram = page.locator('.mermaid-container').first();
+    await expect(diagram.locator('.mermaid > svg')).toBeVisible();
+    await expect(diagram.locator('[role=status]')).toHaveText('Diagram loaded');
+    // The fit pass runs on the frame after the SVG has been committed.
+    // Capture the fitted transform only once Vue has applied that change.
+    await diagram.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
   });
 
   test('automatic fitting keeps the diagram centered inside its viewport', async ({
@@ -201,10 +211,7 @@ test.describe('toolbar interactions', () => {
 
   test('copy button writes mermaid source to the clipboard', async ({
     page,
-    context,
   }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-
     const diagram = page.locator('.mermaid-container').first();
     await diagram
       .locator('.desktop-controls [data-mermaid-control="copyCode"]')
@@ -277,9 +284,7 @@ test.describe('toolbar interactions', () => {
 
   test('copy button can be invoked multiple times and stays consistent', async ({
     page,
-    context,
   }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const diagram = page.locator('.mermaid-container').first();
     const copy = diagram.locator(
       '.desktop-controls [data-mermaid-control="copyCode"]',

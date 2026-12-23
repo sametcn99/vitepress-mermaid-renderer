@@ -1,6 +1,6 @@
 {
   "name": "vitepress-mermaid-renderer",
-  "version": "1.2.3",
+  "version": "1.3.0",
   "description": "A VitePress plugin to render Mermaid diagrams with interactive controls",
   "type": "module",
   "main": "./dist/vitepress-mermaid-renderer.js",
@@ -27,7 +27,7 @@
     "url": "https://sametcc.me/support"
   },
   "scripts": {
-    "build": "vite build --mode release && node scripts/bundle-types.mjs",
+    "build": "vite build --mode release && vue-tsc -p tsconfig.build.json",
     "pack": "bun pm pack",
     "smoke:prepare": "bun test.ts --prepare-only",
     "smoke:preview": "cd test-project && bun run docs:preview -- --host 127.0.0.1 --port 4173",
@@ -36,7 +36,11 @@
     "test:watch": "vitest",
     "test:e2e": "bun run smoke:prepare && playwright test",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "typecheck": "vue-tsc --noEmit",
+    "test:consumer": "node scripts/check-consumer.mjs",
+    "test:docs": "bun scripts/check-docs.ts",
+    "test:install": "node scripts/check-install.mjs"
   },
   "keywords": [
     "plugin",
@@ -58,8 +62,8 @@
   "license": "MIT",
   "peerDependencies": {
     "vue": "^3.0.0",
-    "mermaid": "^11.0.0 || ^12.0.0",
-    "@mermaid-js/mermaid-zenuml": "^1.0.0"
+    "mermaid": "^11.0.0 || ^12.0.0 || ^13.0.0",
+    "@mermaid-js/mermaid-zenuml": "^0.2.3 || ^1.0.0"
   },
   "peerDependenciesMeta": {
     "@mermaid-js/mermaid-zenuml": {
@@ -67,35 +71,31 @@
     }
   },
   "devDependencies": {
-    "@mermaid-js/mermaid-zenuml": "^1.0.0",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.63.0",
-    "@types/bun": "^1.4.2",
-    "@types/node": "^26.2.0",
-    "@typescript-eslint/eslint-plugin": "^8.70.0",
-    "@typescript-eslint/parser": "^8.70.0",
-    "@typescript/typescript6": "^6.0.2",
-    "@vitejs/plugin-vue": "^6.0.8",
-    "@vitest/coverage-v8": "^5.0.0",
-    "@vue/language-core": "~3.3.11",
-    "@vue/test-utils": "^2.5.0",
-    "dts-bundle-generator": "^9.5.1",
-    "eslint": "^10.10.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-vue": "^10.11.0",
-    "globals": "^17.12.0",
-    "happy-dom": "^20.14.3",
-    "mermaid": "^12.0.0",
-    "prettier": "3.9.6",
-    "terser": "^5.51.2",
-    "typescript": "^7.0.2",
-    "typescript-eslint": "^8.70.0",
-    "vite": "^8.3.0",
-    "vite-plugin-dts": "^5.1.0",
-    "vitepress": "^1.6.4",
-    "vitest": "^5.0.0",
-    "vue": "^3.5.42",
-    "vue-eslint-parser": "^10.4.1"
+    "@mermaid-js/mermaid-zenuml": "^1.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/bun": "^1.5.0",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vue/shared": "3.5.48",
+    "@vue/test-utils": "^2.6.0",
+    "axe-core": "4.14.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "globals": "^17.15.1",
+    "happy-dom": "^21.0.4",
+    "mermaid": "^12.4.1",
+    "prettier": "3.10.3",
+    "terser": "^5.51.4",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48",
+    "vue-eslint-parser": "^10.5.1",
+    "vue-tsc": "^3.4.4"
   },
   "repository": {
     "type": "git",
@@ -108,5 +108,12 @@
   "engines": {
     "node": ">=16.0.0"
   },
-  "packageManager": "bun@1.3.4"
+  "packageManager": "bun@1.5.0",
+  "dependencies": {
+    "type-fest": "^4.41.0"
+  },
+  "overrides": {
+    "glob": "14.0.9",
+    "minimatch": "11.0.22"
+  }
 }

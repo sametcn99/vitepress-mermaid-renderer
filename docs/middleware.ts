@@ -1,3 +1,4 @@
+import { wantsMarkdown } from './accept';
 import { next } from '@vercel/functions';
 
 /**
@@ -14,22 +15,6 @@ export const config = {
 };
 
 const MARKDOWN_CONTENT_TYPE = 'text/markdown; charset=utf-8';
-
-/**
- * Checks whether the client explicitly asked for a markdown representation.
- *
- * Browsers never advertise `text/markdown`, so HTML stays the default.
- *
- * @param accept - Raw `Accept` request header.
- * @returns True when `text/markdown` is one of the accepted media types.
- */
-const wantsMarkdown = (accept: string | null): boolean =>
-  (accept ?? '')
-    .split(',')
-    .some(
-      (mediaType) =>
-        mediaType.split(';')[0].trim().toLowerCase() === 'text/markdown',
-    );
 
 /**
  * Estimates the token count of a markdown document.

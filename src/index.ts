@@ -32,9 +32,9 @@
  * @see {@link MermaidRenderer} for the singleton orchestrator.
  * @see {@link ensureStylesInjected} for the CSS injection logic.
  */
-import { MermaidRenderer } from './MermaidRenderer';
-import { ensureStylesInjected } from './styleManager';
-import type { MermaidRendererOptions } from './MermaidRenderer';
+import { MermaidRenderer } from './MermaidRenderer.js';
+import { ensureStylesInjected } from './styleManager.js';
+import type { MermaidRendererOptions } from './MermaidRenderer.js';
 
 /**
  * `true` when the code is running in a browser context with access to
@@ -103,3 +103,9 @@ const createMermaidRenderer = (options?: MermaidRendererOptions) => {
 export { createMermaidRenderer };
 export { MermaidRenderer };
 export type { MermaidRendererOptions };
+
+export type * from './toolbar.js';
+export { useMermaidNavigation } from './composables/useMermaidNavigation.js';
+export type * from './composables/useMermaidNavigation.js';
+export type * from './composables/useMermaidRenderer.js';
+export type * from './composables/useMermaidDownload.js';

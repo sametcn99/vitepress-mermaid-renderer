@@ -1,0 +1,9 @@
+/* Reserve the interactive viewer's height while the code block hydrates. */
+.vp-doc div.language-mermaid:has(> pre) {
+  min-height: 20rem;
+}
+
+.vp-doc div.language-mermaid > pre {
+  max-height: 20rem;
+  overflow: auto;
+}

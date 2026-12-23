@@ -7,6 +7,35 @@ adaptations.
 _Stay up to date with new releases in the
 [CHANGELOG](https://github.com/sametcn99/vitepress-mermaid-renderer/blob/main/CHANGELOG.md)._
 
+## Quick start
+
+In a Vue 3 / VitePress site, run `npm install vitepress-mermaid-renderer mermaid@13`.
+Mermaid 11 and 12 remain supported. For ZenUML on those versions install
+`@mermaid-js/mermaid-zenuml@1` as well. Mermaid 13 includes it.
+Existing Mermaid 11 projects can keep ZenUML 0.2.3 when upgrading.
+
+```ts
+// .vitepress/theme/index.ts
+import DefaultTheme from 'vitepress/theme';
+import { createMermaidRenderer } from 'vitepress-mermaid-renderer';
+
+export default {
+  extends: DefaultTheme,
+  enhanceApp() {
+    createMermaidRenderer({ securityLevel: 'strict' });
+  },
+};
+```
+
+Use a fenced `mermaid` block in Markdown. For reactive themes, see the
+[installation guide](https://vitepress-mermaid-renderer.vercel.app/guide/installation).
+VitePress 1.6.4 is the stable target. VitePress 2 alpha is experimental.
+The renderer injects its stylesheet automatically. The full stylesheet is
+also available at `vitepress-mermaid-renderer/css`.
+For an external stylesheet, serve the built CSS and load it before the app
+with a link whose id is `vitepress-mermaid-renderer-styles`. That prevents
+duplicate style injection. Mermaid itself can still generate inline styles.
+
 ## Key Features
 
 - **Smooth Zooming:** Incrementally zoom in/out with reactive percentage
@@ -49,3 +78,7 @@ for more details.
 
 _If you found this project helpful, please consider giving it a star on
 [GitHub](https://github.com/sametcn99/vitepress-mermaid-renderer)!_
+
+## License
+
+[MIT](LICENSE)

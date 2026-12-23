@@ -43,15 +43,7 @@
         :aria-controls="desktopItemsId"
         data-mermaid-control="toggleToolbar"
       >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          v-html="ICON_PATHS.toggleToolbar"
-        ></svg>
+        <ToolbarIcon name="toggleToolbar" />
       </button>
       <div
         class="toolbar-items"
@@ -65,15 +57,7 @@
           :aria-label="tooltipText('zoomIn')"
           data-mermaid-control="zoomIn"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            v-html="ICON_PATHS.zoomIn"
-          ></svg>
+          <ToolbarIcon name="zoomIn" />
         </button>
         <span v-if="shouldShowDesktopZoomLevel" class="zoom-level">
           {{ Math.round(scale * 100) }}%
@@ -85,15 +69,7 @@
           :aria-label="tooltipText('zoomOut')"
           data-mermaid-control="zoomOut"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            v-html="ICON_PATHS.zoomOut"
-          ></svg>
+          <ToolbarIcon name="zoomOut" />
         </button>
         <button
           v-if="isDesktopEnabled('resetView')"
@@ -102,15 +78,7 @@
           :aria-label="tooltipText('resetView')"
           data-mermaid-control="resetView"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            v-html="ICON_PATHS.resetView"
-          ></svg>
+          <ToolbarIcon name="resetView" />
         </button>
         <button
           v-if="isDesktopEnabled('copyCode')"
@@ -119,15 +87,7 @@
           :aria-label="tooltipText('copyCode')"
           data-mermaid-control="copyCode"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            v-html="ICON_PATHS.copyCode"
-          ></svg>
+          <ToolbarIcon name="copyCode" />
           <span v-if="showCopied" class="copied-notification">
             {{ copiedNotificationText }}
           </span>
@@ -139,15 +99,7 @@
           :aria-label="tooltipText('download')"
           data-mermaid-control="download"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            v-html="ICON_PATHS.download"
-          ></svg>
+          <ToolbarIcon name="download" />
         </button>
         <button
           v-if="isDesktopEnabled('toggleFullscreen')"
@@ -156,15 +108,7 @@
           :aria-label="tooltipText('toggleFullscreen')"
           data-mermaid-control="toggleFullscreen"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            v-html="ICON_PATHS.toggleFullscreen"
-          ></svg>
+          <ToolbarIcon name="toggleFullscreen" />
         </button>
       </div>
     </div>
@@ -188,15 +132,7 @@
           :aria-controls="mobileItemsId"
           data-mermaid-control="toggleToolbar"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            v-html="ICON_PATHS.toggleToolbar"
-          ></svg>
+          <ToolbarIcon name="toggleToolbar" />
         </button>
         <div
           class="toolbar-items"
@@ -210,15 +146,7 @@
             :aria-label="tooltipText('zoomIn')"
             data-mermaid-control="zoomIn"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              v-html="ICON_PATHS.zoomIn"
-            ></svg>
+            <ToolbarIcon name="zoomIn" />
           </button>
           <span
             v-if="shouldShowMobileZoomLevel"
@@ -233,15 +161,7 @@
             :aria-label="tooltipText('zoomOut')"
             data-mermaid-control="zoomOut"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              v-html="ICON_PATHS.zoomOut"
-            ></svg>
+            <ToolbarIcon name="zoomOut" />
           </button>
           <button
             v-if="isMobileEnabled('resetView')"
@@ -250,15 +170,7 @@
             :aria-label="tooltipText('resetView')"
             data-mermaid-control="resetView"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              v-html="ICON_PATHS.resetView"
-            ></svg>
+            <ToolbarIcon name="resetView" />
           </button>
           <button
             v-if="isMobileEnabled('copyCode')"
@@ -267,15 +179,7 @@
             :aria-label="tooltipText('copyCode')"
             data-mermaid-control="copyCode"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              v-html="ICON_PATHS.copyCode"
-            ></svg>
+            <ToolbarIcon name="copyCode" />
             <span v-if="showCopied" class="copied-notification">
               {{ copiedNotificationText }}
             </span>
@@ -287,15 +191,7 @@
             :aria-label="tooltipText('download')"
             data-mermaid-control="download"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              v-html="ICON_PATHS.download"
-            ></svg>
+            <ToolbarIcon name="download" />
           </button>
           <button
             v-if="isMobileEnabled('toggleFullscreen')"
@@ -304,15 +200,7 @@
             :aria-label="tooltipText('toggleFullscreen')"
             data-mermaid-control="toggleFullscreen"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              v-html="ICON_PATHS.toggleFullscreen"
-            ></svg>
+            <ToolbarIcon name="toggleFullscreen" />
           </button>
         </div>
       </div>
@@ -320,8 +208,13 @@
   </div>
 </template>
 
+<script lang="ts">
+// Shared across independent Vue roots, including Vue versions before useId().
+let toolbarInstanceCount = 0;
+</script>
+
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, onUnmounted } from 'vue';
 import type {
   DesktopToolbarButton,
   MobileToolbarButton,
@@ -333,31 +226,7 @@ import type {
   DownloadFormat,
 } from '../toolbar';
 
-const ICON_PATHS = {
-  zoomIn:
-    '<circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line>',
-  zoomOut:
-    '<circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="8" y1="11" x2="14" y2="11"></line>',
-  resetView:
-    '<path d="M3 12a9 9 0 0 1 9-9 9 9 0 0 1 6.9 3.2L21 8"></path><path d="M21 12a9 9 0 0 1-9 9 9 9 0 0 1-6.9-3.2L3 16"></path>',
-  copyCode:
-    '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>',
-  download:
-    '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>',
-  toggleFullscreen:
-    '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>',
-  toggleToolbar: '<polyline points="9 18 15 12 9 6"></polyline>',
-} as const;
-
-/**
- * Monotonic counter backing the unique `id` attributes used for the
- * `aria-controls` relationship between a collapse toggle and the button
- * group it controls.
- *
- * A module-level counter is used instead of Vue's `useId()` so the
- * component keeps working on the full `vue@^3.0.0` peer range.
- */
-let toolbarInstanceCount = 0;
+import ToolbarIcon from './ToolbarIcon.vue';
 
 const props = defineProps<{
   scale: number;
@@ -536,12 +405,9 @@ const emit = defineEmits<{
   (event: 'download', format: DownloadFormat): void;
 }>();
 
-/** Template ref for the desktop controls container. */
-const controls = ref<HTMLElement | null>(null);
-/** Template ref for the mobile controls container. */
-const mobileControls = ref<HTMLElement | null>(null);
-/** Briefly `true` after a successful copy-to-clipboard operation. */
 const showCopied = ref(false);
+let copyTimer: ReturnType<typeof setTimeout> | undefined;
+onUnmounted(() => clearTimeout(copyTimer));
 
 /**
  * Converts a {@link ToolbarPosition} object into an array of CSS class
@@ -627,13 +493,15 @@ const copyDiagramCode = async () => {
     }
     await navigator.clipboard.writeText(props.code);
     showCopied.value = true;
-    setTimeout(() => {
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => {
       showCopied.value = false;
     }, 1000);
   } catch (err) {
     console.error('Failed to copy diagram code:', err);
     alert(
-      'Failed to copy to clipboard. Your browser might not support this feature.',
+      props.toolbar.i18n.tooltips.copyFailed ??
+        'Failed to copy to clipboard. Your browser might not support this feature.',
     );
   }
 };
@@ -646,38 +514,20 @@ const emitDownload = () => {
   emit('download', props.toolbar.downloadFormat);
 };
 
-/**
- * Toggles the CSS `force-show` class on the desktop and mobile toolbar
- * containers based on the current `isFullscreen` prop.
- *
- * Exposed to the parent component via `defineExpose` so that
- * `MermaidDiagram.vue` can call it from the `fullscreenchange` event
- * listener.
- */
-const updateFullscreenControls = () => {
-  try {
-    if (props.isFullscreen) {
-      if (controls.value) {
-        controls.value.classList.add('force-show');
+// Keep the instance method available on Vue 3.0, whose setup context
+// predates expose(). Template refs remain available through $refs.
+defineOptions({
+  methods: {
+    updateFullscreenControls(this: {
+      isFullscreen: boolean;
+      $refs: Record<string, unknown>;
+    }) {
+      for (const key of ['controls', 'mobileControls']) {
+        const element = this.$refs[key];
+        if (element instanceof HTMLElement)
+          element.classList.toggle('force-show', this.isFullscreen);
       }
-      if (mobileControls.value) {
-        mobileControls.value.classList.add('force-show');
-      }
-    } else {
-      if (controls.value) {
-        controls.value.classList.remove('force-show');
-      }
-      if (mobileControls.value) {
-        mobileControls.value.classList.remove('force-show');
-      }
-    }
-  } catch (err) {
-    console.error('Error updating fullscreen controls:', err);
-  }
-};
-
-// Expose methods that parent might need
-defineExpose({
-  updateFullscreenControls,
+    },
+  },
 });
 </script>

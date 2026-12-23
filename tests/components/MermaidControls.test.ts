@@ -453,4 +453,95 @@ describe('MermaidControls', () => {
     };
     expect(exposed.$refs.controls).toBeInstanceOf(HTMLElement);
   });
+
+  it('keeps fullscreen and mobile collapse settings independent on toolbar updates', async () => {
+    const all = {
+      zoomIn: 'enabled',
+      zoomOut: 'enabled',
+      toggleToolbar: 'enabled',
+      resetView: 'enabled',
+      toggleFullscreen: 'enabled',
+      download: 'enabled',
+    } as const;
+    const wrapper = mount(MermaidControls, {
+      props: {
+        scale: 1,
+        code: 'graph LR',
+        isFullscreen: false,
+        toolbar: resolveToolbarConfig({
+          mobile: all,
+          desktop: all,
+          fullscreen: all,
+        }),
+      },
+    });
+    const button = (key: string) =>
+      wrapper.get('.mobile-controls [data-mermaid-control=' + key + ']');
+    for (const key of [
+      'zoomIn',
+      'zoomOut',
+      'resetView',
+      'toggleFullscreen',
+      'download',
+    ]) {
+      await button(key).trigger('click');
+      expect(wrapper.emitted(key)).toHaveLength(1);
+    }
+    await button('toggleToolbar').trigger('click');
+    expect(button('toggleToolbar').attributes('aria-expanded')).toBe('false');
+    await wrapper.setProps({ isFullscreen: true });
+    expect(button('toggleToolbar').attributes('aria-expanded')).toBe('true');
+    await button('toggleToolbar').trigger('click');
+    expect(
+      wrapper
+        .get('.desktop-controls .toolbar-toggle')
+        .attributes('aria-expanded'),
+    ).toBe('false');
+    const api = wrapper.vm as unknown as {
+      updateFullscreenControls: () => void;
+    };
+    api.updateFullscreenControls();
+    expect(wrapper.get('.mobile-controls').classes()).toContain('force-show');
+    const collapsed = { ...all, collapsed: 'collapsed' } as const;
+    await wrapper.setProps({
+      isFullscreen: false,
+      toolbar: resolveToolbarConfig({
+        desktop: collapsed,
+        mobile: collapsed,
+        fullscreen: collapsed,
+      }),
+    });
+    api.updateFullscreenControls();
+    expect(wrapper.get('.mobile-controls').classes()).not.toContain(
+      'force-show',
+    );
+    expect(
+      wrapper
+        .get('.desktop-controls .toolbar-toggle')
+        .attributes('aria-expanded'),
+    ).toBe('false');
+    wrapper.unmount();
+  });
+  it('announces a localized error without a clipboard API', async () => {
+    const alert = vi.fn();
+    vi.stubGlobal('alert', alert);
+    vi.stubGlobal('navigator', { clipboard: undefined });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const wrapper = mount(MermaidControls, {
+      props: {
+        scale: 1,
+        code: 'graph LR',
+        isFullscreen: false,
+        toolbar: resolveToolbarConfig({
+          desktop: { copyCode: 'enabled' },
+          i18n: { tooltips: { copyFailed: 'Kopyalanamadı' } },
+        }),
+      },
+    });
+    await wrapper
+      .get('.desktop-controls [data-mermaid-control=copyCode]')
+      .trigger('click');
+    expect(alert).toHaveBeenCalledWith('Kopyalanamadı');
+    wrapper.unmount();
+  });
 });

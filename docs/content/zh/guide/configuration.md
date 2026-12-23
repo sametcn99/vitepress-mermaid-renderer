@@ -196,19 +196,15 @@ SVG 下载无论 `securityLevel` 设置如何都会进行消毒：`<script>`、`
 
 ## 可配置的缩放限制
 
-缩放边界可通过 `MermaidNavigationOptions` 自定义：
+在共享渲染器上设置缩放范围。默认值为 0.2、10 和 1.2。
 
 ```typescript
-import { useMermaidNavigation } from 'vitepress-mermaid-renderer';
+import { createMermaidRenderer } from 'vitepress-mermaid-renderer';
 
-const { zoomIn, zoomOut, resetView } = useMermaidNavigation({
-  minScale: 0.1, // 默认 0.2
-  maxScale: 20, // 默认 10
-  zoomStep: 1.5, // 默认 1.2
+createMermaidRenderer({
+  navigation: { minScale: 0.1, maxScale: 20, zoomStep: 1.5 },
 });
 ```
-
-适用于默认缩放范围过窄或过宽的可访问性或图表特定自定义场景。
 
 ## 减少动画
 

@@ -11,6 +11,9 @@ katmanlı testler içerir.
 | `bun run test:watch`    | Yerel geliştirme için Vitest’i watch modunda çalıştırır.          |
 | `bun run test:coverage` | V8 coverage raporuyla Vitest çalıştırır.                          |
 | `bun run test:e2e`      | Test projesini build eder ve Playwright smoke suite’i çalıştırır. |
+| `bun run typecheck`     | Vue bileşenlerini ve TypeScript tiplerini denetler.               |
+| `bun run test:docs`     | Belge derlemesi sonrası HTML ve Markdown yanıtlarını doğrular.    |
+| `bun run test:consumer` | Paket arşivini ayrı bir projede dener.                            |
 | `bun run lint`          | Workspace genelinde ESLint çalıştırır.                            |
 | `bun run build`         | Yayınlanabilir bundle ve `.d.ts` çıktıları üretir.                |
 
@@ -51,3 +54,41 @@ uygulandığını doğrular.
   wrapper bileşenleri kullanın.
 - Playwright specs içinde toolbar selector’larını `.desktop-controls` ile
   sınırlandırarak strict-mode çakışmalarından kaçının.
+
+## Uyumluluk kontrolleri
+
+Arşivi oluşturup geçici bir projeye kurun. Parametreler sırasıyla paket
+yöneticisini, Mermaid, VitePress ve Vue sürümlerini ve kurulum senaryosunu
+seçer. `standalone` senaryosu Vue'nun desteklenen en eski sürümünü VitePress'ten
+bağımsız olarak sınar.
+
+```sh
+bun run smoke:prepare
+bunx playwright install chromium firefox webkit
+bun run test:install npm 11.0.0 1.6.4 3.5.48 fresh
+bun run test:install npm 12.4.1 1.6.4 3.5.48 upgrade-1.2.3
+bun run test:install npm 13.0.0 1.6.4 3.5.48 workspace
+bun run test:install npm 11.17.2 none 3.0.0 standalone
+bunx playwright test --workers=1
+```
+
+Kurulum testi üretilen HTML'yi, SVG içindeki metni, tarayıcı hatalarını ve
+yakınlaştırmayı denetler. Paket yöneticisi olarak `npm`, `bun`, `pnpm`, `yarn1`,
+`yarn4` veya `yarn-pnp` kullanın. İlgili komut PATH içinde bulunmalı veya
+`PM_CLI` değişkeni JavaScript giriş dosyasını göstermelidir. Turbo için
+`TURBO_BIN` değişkenini ayarlayın veya Turbo CLI'ı kurun. `init` senaryosu
+`INIT_PROJECT` içindeki VitePress başlangıç projesini kopyalar.
+
+Satır, ifade ve işlev kapsamı için alt sınır %90, dal kapsamı için %85'tir.
+Playwright ortak testleri Chromium, Firefox ve WebKit'te çalıştırır. Chromium
+gerçek panoyu kullanır. Firefox ve WebKit testlerinde bellek içi bir pano
+kullanılır. Chromium ayrıca axe kurallarını, yakınlaştırma sonrası görüntüyü,
+dokunmatik ekran benzetimini, 100 sayfa geçişini, ertelenmiş çizimi ve 30
+diyagramın iki temada üç biçimde dışa aktarımını sınar.
+
+Önizleme iş akışı mevcut, herkese açık bir Vercel adresini elle başlatıldığında
+denetler. Cihaz denemeleri için `vmr-device` ile `safari`, `ios` veya `android`
+etiketlerini taşıyan güvenilir bir çalıştırıcı gerekir. SafariDriver'ı 4444 veya
+Appium'u 4723 numaralı bağlantı noktasında başlatın. Mobil cihazlarda uygun
+sürücüyü ve çalıştırıcı ortamındaki `DEVICE_UDID` değerini ayarlayın. Bu iş
+akışı dağıtım yapmaz.

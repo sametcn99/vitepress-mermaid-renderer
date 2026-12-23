@@ -1,0 +1,47 @@
+name: Check existing Vercel preview
+on:
+  workflow_dispatch:
+    inputs:
+      origin:
+        description: HTTPS origin of an existing public Vercel preview
+        type: string
+        required: true
+      device:
+        description: Optional trusted WebDriver runner
+        type: choice
+        options: [none, safari, ios, android]
+        default: none
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - run: cd docs && bun install --frozen-lockfile
+      - name: Verify published HTML and Markdown responses
+        env:
+          DOCS_ORIGIN: ${{ inputs.origin }}
+        run: |
+          [[ "$DOCS_ORIGIN" =~ ^https://[a-zA-Z0-9-]+\.vercel\.app/?$ ]] || exit 1
+          bun run test:docs
+
+  device:
+    needs: preview
+    if: inputs.device != 'none' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, vmr-device, '${{ inputs.device }}']
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the attached browser
+        env:
+          DEVICE: ${{ inputs.device }}
+          DOCS_ORIGIN: ${{ inputs.origin }}
+        run: node scripts/check-device.mjs

@@ -33,6 +33,10 @@ export default defineConfig({
   appearance: true,
   lastUpdated: true,
   cleanUrls: true,
+  vite: {
+    server: { fs: { allow: ['.', '../src'] } },
+    resolve: { dedupe: ['vue', 'mermaid', '@mermaid-js/mermaid-zenuml'] },
+  },
   srcExclude: ['README.md'],
   rewrites: rewriteContentPath,
   locales,

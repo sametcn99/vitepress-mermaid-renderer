@@ -189,6 +189,13 @@ describe('resolveToolbarI18n', () => {
     const i18n = resolveToolbarI18n();
     expect(i18n.localeIndex).toBe('root');
     expect(i18n.tooltips).toEqual({
+      diagramLabel: 'Interactive Mermaid diagram',
+      loading: 'Loading diagram…',
+      loaded: 'Diagram loaded',
+      copyFailed:
+        'Failed to copy to clipboard. Your browser might not support this feature.',
+      downloadFailed: 'Download failed. Try SVG instead.',
+      closeDialog: 'Close diagram',
       zoomIn: 'Zoom In',
       zoomOut: 'Zoom Out',
       resetView: 'Reset View',

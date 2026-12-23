@@ -325,9 +325,7 @@ timeline
 
 ## ZenUML Sequence Diagram
 
-> Opsiyonel `@mermaid-js/mermaid-zenuml` paketini gerektirir
-> (`npm i @mermaid-js/mermaid-zenuml`). Yalnızca bir `zenuml` diyagramı render
-> edilirken tembel (lazy) olarak yüklenir.
+> Mermaid 13, ZenUML desteğini içerir. Mermaid 11 ve 12 için şu komutu çalıştırın `npm i @mermaid-js/mermaid-zenuml@1`.
 
 ```mermaid
 zenuml

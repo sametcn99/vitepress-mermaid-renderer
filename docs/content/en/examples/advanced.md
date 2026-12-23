@@ -325,9 +325,7 @@ timeline
 
 ## ZenUML Sequence Diagram
 
-> Requires the optional `@mermaid-js/mermaid-zenuml` package
-> (`npm i @mermaid-js/mermaid-zenuml`). It is loaded lazily, only when a
-> `zenuml` diagram is rendered.
+> Mermaid 13 includes ZenUML. On Mermaid 11 and 12, install it with `npm i @mermaid-js/mermaid-zenuml@1`.
 
 ```mermaid
 zenuml

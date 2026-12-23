@@ -235,10 +235,14 @@ const syncVercelConfig = (
   const headers: VercelRule[] = [...(base.headers ?? [])];
 
   for (const { page, tokens } of generated) {
-    headers.push({
-      source: page.route,
-      headers: [{ key: 'Vary', value: 'Accept' }],
-    });
+    // Locale home links in the sitemap include a trailing slash.
+    const routes =
+      page.route !== '/' && path.basename(page.sourcePath) === 'index.md'
+        ? [page.route, page.route + '/']
+        : [page.route];
+    for (const source of routes) {
+      headers.push({ source, headers: [{ key: 'Vary', value: 'Accept' }] });
+    }
 
     headers.push({
       source: `/${page.outputPath}`,

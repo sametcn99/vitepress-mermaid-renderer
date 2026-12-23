@@ -31,13 +31,14 @@
  */
 import { h, render } from 'vue';
 import MermaidDiagram from './MermaidDiagram.vue';
-import { MermaidConfig } from 'mermaid';
-import { resetRenderPipeline } from './composables/useMermaidRenderer';
+import type { MermaidConfig } from 'mermaid';
+import { mergeConfig } from './mergeConfig.js';
+import type { MermaidNavigationOptions } from './composables/useMermaidNavigation.js';
 import {
   resolveToolbarConfig,
   type MermaidToolbarOptions,
   type ResolvedToolbarConfig,
-} from './toolbar';
+} from './toolbar.js';
 
 /**
  * Renderer options accepted by {@link MermaidRenderer.getInstance} and
@@ -46,6 +47,11 @@ import {
 export type MermaidRendererOptions = MermaidConfig & {
   /** Render diagrams as non-interactive SVGs while preserving theme updates. */
   static?: boolean;
+  /** Zoom limits for interactive diagrams. */
+  navigation?: Pick<
+    MermaidNavigationOptions,
+    'minScale' | 'maxScale' | 'zoomStep'
+  >;
 };
 
 /**
@@ -96,6 +102,13 @@ export class MermaidRenderer {
 
   /** Guards against re-running the {@link initialize} lifecycle. */
   private initialized = false;
+  private disposed = false;
+  private roots = new Map<HTMLDivElement, HTMLPreElement>();
+  private pending = new Set<HTMLPreElement>();
+  private startupTimer?: ReturnType<typeof setTimeout>;
+  private readyHandler?: () => void;
+  private readonly scan = () => this.renderWithRetry();
+  private navigation: MermaidRendererOptions['navigation'];
 
   /** Counter tracking how many retry iterations have been attempted in the current render pass. */
   private renderAttempts = 0;
@@ -146,9 +159,10 @@ export class MermaidRenderer {
    *   When provided, its values are deep-merged into the defaults.
    */
   private constructor(options?: MermaidRendererOptions) {
-    const { static: staticMode = false, ...config } = options ?? {};
-    this.config = this.deepMerge({}, config);
+    const { static: staticMode = false, navigation, ...config } = options ?? {};
+    this.config = mergeConfig({}, config);
     this.staticMode = staticMode;
+    this.navigation = navigation;
     this.toolbarConfig = resolveToolbarConfig();
     this.initialize();
   }
@@ -212,6 +226,12 @@ export class MermaidRenderer {
    * {@link MermaidRenderer.resetInstance}.
    */
   private destroy(): void {
+    this.disposed = true;
+    clearTimeout(this.startupTimer);
+    if (this.readyHandler)
+      document.removeEventListener('DOMContentLoaded', this.readyHandler);
+    document.removeEventListener('vitepress:ready', this.scan);
+    this.releaseDetached(true);
     if (this.mutationObserver) {
       this.mutationObserver.disconnect();
       this.mutationObserver = null;
@@ -234,30 +254,28 @@ export class MermaidRenderer {
     }
   }
 
-  /**
-   * Recursively merges `source` into `target` so that nested objects are
-   * combined rather than replaced. Arrays and primitives are overwritten
-   * directly.
+  /** Unmount standalone Vue roots and release stale lazy/queued elements.
+   * A node moved within the live document keeps its component and view.
    */
-  private deepMerge(target: any, source: any): any {
-    const result = { ...target };
-    for (const key of Object.keys(source)) {
-      const sourceVal = source[key];
-      const targetVal = target[key];
-      if (
-        sourceVal &&
-        typeof sourceVal === 'object' &&
-        !Array.isArray(sourceVal) &&
-        targetVal &&
-        typeof targetVal === 'object' &&
-        !Array.isArray(targetVal)
-      ) {
-        result[key] = this.deepMerge(targetVal, sourceVal);
-      } else {
-        result[key] = sourceVal;
-      }
+  private releaseDetached(all = false): void {
+    for (const [wrapper, pre] of this.roots) {
+      if (!all && wrapper.isConnected) continue;
+      this.roots.delete(wrapper);
+      render(null, wrapper);
+      pre.removeAttribute('data-mermaid-processed');
+      wrapper.replaceWith(pre);
     }
-    return result;
+    for (const pre of this.pending) {
+      if (!all && pre.isConnected) continue;
+      this.lazyObserver?.unobserve(pre);
+      this.pending.delete(pre);
+      pre.removeAttribute('data-mermaid-processed');
+    }
+    this.renderQueue = this.renderQueue.filter((pre) => {
+      if (!all && pre.isConnected) return true;
+      pre.removeAttribute('data-mermaid-processed');
+      return false;
+    });
   }
 
   /**
@@ -269,13 +287,21 @@ export class MermaidRenderer {
    * @param config - Partial Mermaid configuration object to merge.
    */
   private setConfig(config: MermaidConfig): void {
-    this.config = this.deepMerge(this.config, config);
+    this.config = mergeConfig(this.config, config);
     this.dispatchConfigUpdate();
   }
 
   /** Updates Mermaid configuration and, when supplied, static SVG mode. */
   private setOptions(options: MermaidRendererOptions): void {
-    const { static: staticMode, ...config } = options;
+    const { static: staticMode, navigation, ...config } = options;
+    if (navigation) {
+      this.navigation = { ...this.navigation, ...navigation };
+      document.dispatchEvent(
+        new CustomEvent('vitepress-mermaid:navigation-updated', {
+          detail: this.navigation,
+        }),
+      );
+    }
     if (staticMode !== undefined && staticMode !== this.staticMode) {
       this.staticMode = staticMode;
       this.dispatchStaticModeUpdate();
@@ -510,13 +536,17 @@ export class MermaidRenderer {
    */
   private async renderMermaidDiagram(element: HTMLPreElement): Promise<void> {
     try {
-      if (!element || !element.parentNode) return;
+      if (this.disposed || !element?.isConnected || !element.parentNode) {
+        element?.removeAttribute('data-mermaid-processed');
+        return;
+      }
       const code = element.textContent?.trim() || '';
       const wrapper = this.createMermaidWrapper(code);
       if (!wrapper) return;
 
       // Replace pre element with component wrapper
       element.parentNode.replaceChild(wrapper, element);
+      this.roots.set(wrapper, element);
 
       // Render the component into the wrapper using Vue's lightweight
       // render() API. This avoids creating a full Vue application context
@@ -526,6 +556,7 @@ export class MermaidRenderer {
         h(MermaidDiagram, {
           code,
           config: this.config,
+          navigation: this.navigation,
           toolbar: this.toolbarConfig,
           static: this.staticMode,
         }),
@@ -579,6 +610,7 @@ export class MermaidRenderer {
           // Use requestAnimationFrame for better timing with the browser's rendering cycle
           requestAnimationFrame(() => {
             try {
+              if (this.disposed) return;
               this.setupDomMutationObserver();
               this.initializeRenderer();
             } catch (error) {
@@ -594,6 +626,7 @@ export class MermaidRenderer {
       // Handle different document ready states
       switch (document.readyState) {
         case 'loading':
+          this.readyHandler = initOnReady;
           document.addEventListener('DOMContentLoaded', initOnReady, {
             once: true,
           });
@@ -631,20 +664,8 @@ export class MermaidRenderer {
       );
 
       // Listen for VitePress theme ready event
-      document.addEventListener(
-        'vitepress:ready',
-        () => {
-          this.renderWithRetry();
-        },
-        { once: true },
-      );
-
-      // Special handling for deployment
-      if (typeof window !== 'undefined') {
-        setTimeout(() => {
-          this.renderWithRetry();
-        }, 500);
-      }
+      document.addEventListener('vitepress:ready', this.scan, { once: true });
+      this.startupTimer = setTimeout(this.scan, 500);
 
       this.initialized = true;
     } catch (error) {
@@ -700,6 +721,8 @@ export class MermaidRenderer {
 
     let rerenderScheduled = false;
     this.mutationObserver = new MutationObserver((mutations) => {
+      if (mutations.some((change) => change.removedNodes.length))
+        this.releaseDetached();
       if (!this.hasNewMermaidNodes(mutations)) {
         return;
       }
@@ -711,7 +734,7 @@ export class MermaidRenderer {
       rerenderScheduled = true;
       requestAnimationFrame(() => {
         rerenderScheduled = false;
-        this.handleRouteChange();
+        this.renderWithRetry();
       });
     });
 
@@ -811,34 +834,14 @@ export class MermaidRenderer {
     this.renderWithRetry();
   }
 
-  /**
-   * Handles route changes in the VitePress SPA router.
-   *
-   * Clears any active retry timeout, tears down the `IntersectionObserver`
-   * from the previous page, resets the attempt counter, and starts a
-   * fresh render pass to process Mermaid blocks on the new page.
-   *
-   * Called by the `popstate` and `vitepress:routeChanged` event
-   * listeners registered in {@link initialize}.
-   */
+  /** Keep live pending diagrams observed across same-page navigations. */
   private handleRouteChange(): void {
-    // Reset attempts and start fresh on route change
+    this.releaseDetached();
     this.renderAttempts = 0;
     this.initialPageRenderComplete = false;
-
-    // Reset the global render pipeline to prevent stale promise
-    // chains from previous pages from accumulating.
-    resetRenderPipeline();
-
     if (this.retryTimeout) {
       clearTimeout(this.retryTimeout);
       this.retryTimeout = null;
-    }
-    // Tear down the lazy observer; a new one will be created if needed
-    // by renderMermaidDiagrams() for the new page content.
-    if (this.lazyObserver) {
-      this.lazyObserver.disconnect();
-      this.lazyObserver = null;
     }
     this.renderWithRetry();
   }
@@ -861,6 +864,7 @@ export class MermaidRenderer {
    * networks and heavy SSR hydration.
    */
   private renderWithRetry(): void {
+    if (this.disposed) return;
     // First attempt to render
     const diagramsFound = this.renderMermaidDiagrams();
 
@@ -1000,10 +1004,19 @@ export class MermaidRenderer {
           continue;
         }
 
-        // An element with zero dimensions (common in test environments
-        // and before layout) should be rendered eagerly since we cannot
-        // reliably determine if it is in the viewport.
+        // A closed details panel or a v-show tab has no layout box. Wait
+        // for its first intersection so Mermaid can measure the labels.
+        // DOM emulators without a layout engine still render eagerly.
         const hasZeroDimensions = rect.width === 0 && rect.height === 0;
+        if (
+          pre.closest('details:not([open])') ||
+          (hasZeroDimensions &&
+            !pre.getClientRects().length &&
+            document.documentElement.getClientRects().length)
+        ) {
+          offscreenElements.push(pre);
+          continue;
+        }
 
         const isInViewport =
           hasZeroDimensions ||
@@ -1064,7 +1077,12 @@ export class MermaidRenderer {
           for (const entry of entries) {
             if (entry.isIntersecting) {
               const pre = entry.target as HTMLPreElement;
-              this.lazyObserver!.unobserve(pre);
+              if (!this.pending.delete(pre)) continue;
+              this.lazyObserver?.unobserve(pre);
+              if (!pre.isConnected) {
+                pre.removeAttribute('data-mermaid-processed');
+                continue;
+              }
               newlyVisible.push(pre);
             }
           }
@@ -1086,6 +1104,7 @@ export class MermaidRenderer {
     }
 
     for (const pre of elements) {
+      this.pending.add(pre);
       this.lazyObserver.observe(pre);
     }
   }

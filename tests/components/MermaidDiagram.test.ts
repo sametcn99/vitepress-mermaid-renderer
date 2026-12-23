@@ -316,7 +316,7 @@ describe('MermaidDiagram', () => {
       .trigger('click');
 
     expect(wrapper.get('.mermaid-viewport').attributes('style')).toContain(
-      'transform-origin: 200px 100px',
+      'transform-origin: 50% 50%',
     );
     wrapper.unmount();
   });
@@ -662,5 +662,149 @@ describe('MermaidDiagram', () => {
     for (const ev of events) {
       expect(removeSpy.mock.calls.some((c) => c[0] === ev)).toBe(true);
     }
+  });
+
+  it('handles keyboard zoom, pan, toolbar bounds and dialog focus', async () => {
+    const wrapper = mount(MermaidDiagram, {
+      attachTo: document.body,
+      props: {
+        code: 'graph LR\n A-->B',
+        toolbar: { fullscreenMode: 'dialog' },
+      },
+    });
+    await flushDiagramRender();
+    const area = wrapper.get('.diagram-wrapper');
+    const view = wrapper.get('.mermaid-viewport');
+    const transform = () => (view.element as HTMLElement).style.transform;
+    document.dispatchEvent(
+      new CustomEvent('vitepress-mermaid:navigation-updated', {
+        detail: { minScale: 0.5, maxScale: 2, zoomStep: 2 },
+      }),
+    );
+    for (const key of [
+      '+',
+      '=',
+      '-',
+      '0',
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowLeft',
+      'ArrowRight',
+    ]) {
+      const before = transform();
+      await area.trigger('keydown', { key });
+      if (key === '+' || key.startsWith('Arrow'))
+        expect(transform()).not.toBe(before);
+      if (key === '=') expect(transform()).toContain('scale(2)');
+    }
+    await area.trigger('keydown', { key: 'f' });
+    await flushDiagramRender();
+    expect(wrapper.get('[role=dialog]').attributes('aria-modal')).toBe('true');
+    await area.trigger('keydown', { key: 'Escape' });
+    await flushDiagramRender();
+    expect(wrapper.find('[role=dialog]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+  it('forwards mouse and touch gestures, and releases a drag on mouseleave', async () => {
+    const wrapper = mount(MermaidDiagram, {
+      attachTo: document.body,
+      props: { code: 'graph LR\nA-->B' },
+    });
+    await flushDiagramRender();
+    const area = wrapper.get('.diagram-wrapper');
+    const style = () => wrapper.get('.mermaid-viewport').attributes('style');
+    const before = style();
+    await area.trigger('mousedown', { clientX: 0, clientY: 0, button: 0 });
+    await area.trigger('mousemove', { clientX: 15, clientY: 20 });
+    await area.trigger('mouseleave');
+    const dragged = style();
+    expect(dragged).not.toBe(before);
+    await area.trigger('mousemove', { clientX: 50, clientY: 70 });
+    expect(style()).toBe(dragged);
+    for (const [type, x] of [
+      ['touchstart', 10],
+      ['touchmove', 40],
+      ['touchend', 0],
+    ] as const) {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'touches', {
+        value: x
+          ? [
+              { clientX: 0, clientY: 0 },
+              { clientX: x, clientY: 5 },
+            ]
+          : [],
+      });
+      area.element.dispatchEvent(event);
+    }
+    await flushDiagramRender();
+    expect(style()).not.toBe(dragged);
+    wrapper.unmount();
+  });
+  it('orders queued wheel input before a later reset or toolbar zoom', async () => {
+    const wrapper = mount(MermaidDiagram, {
+      attachTo: document.body,
+      props: { code: 'graph LR; A-->B' },
+    });
+    await flushDiagramRender();
+    const area = wrapper.get('.diagram-wrapper').element;
+    const percent = () => wrapper.get('.desktop-controls .zoom-level').text();
+    for (const [key, expected] of [
+      ['resetView', '100%'],
+      ['zoomIn', '132%'],
+    ]) {
+      // Happy DOM's WheelEvent inherits UIEvent and ignores mouse modifiers.
+      const wheel = new WheelEvent('wheel', { deltaY: -1, cancelable: true });
+      Object.defineProperty(wheel, 'ctrlKey', { value: true });
+      area.dispatchEvent(wheel);
+      expect(wheel.defaultPrevented).toBe(true);
+      await wrapper
+        .get('.desktop-controls [data-mermaid-control=' + key + ']')
+        .trigger('click');
+      expect(percent()).toBe(expected);
+      await flushDiagramRender();
+      expect(percent()).toBe(expected);
+    }
+    wrapper.unmount();
+  });
+  it('switches static mode and ignores keyboard and wheel events until re-enabled', async () => {
+    const wrapper = mount(MermaidDiagram, {
+      attachTo: document.body,
+      props: { code: 'graph LR\nA-->B' },
+    });
+    await flushDiagramRender();
+    const area = wrapper.get('.diagram-wrapper');
+    const send = (detail: boolean) =>
+      document.dispatchEvent(
+        new CustomEvent('vitepress-mermaid:static-mode-updated', { detail }),
+      );
+    send(true);
+    await flushDiagramRender();
+    for (const type of [
+      'keydown',
+      'mousedown',
+      'mousemove',
+      'mouseup',
+      'mouseleave',
+      'wheel',
+      'touchstart',
+      'touchend',
+      'touchmove',
+    ])
+      await area.trigger(type);
+    expect(wrapper.find('.desktop-controls').exists()).toBe(false);
+    send(false);
+    await flushDiagramRender();
+    expect(area.attributes('tabindex')).toBe('0');
+    expect(wrapper.find('.desktop-controls').exists()).toBe(true);
+    const ev = new WheelEvent('wheel', {
+      deltaY: 50,
+      bubbles: true,
+      cancelable: true,
+    });
+    area.element.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(false);
+    document.dispatchEvent(new Event('fullscreenchange'));
+    wrapper.unmount();
   });
 });

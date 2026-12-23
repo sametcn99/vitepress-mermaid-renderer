@@ -214,20 +214,15 @@ istiyorsanız `--mermaid-control-border` değerini görünür bir renge çekin:
 
 ## Yapılandırılabilir yakınlaştırma sınırları
 
-Yakınlaştırma sınırları `MermaidNavigationOptions` ile özelleştirilebilir:
+Yakınlaştırma sınırlarını ortak renderer üzerinde ayarlayın. Varsayılan değerler 0.2, 10 ve 1.2’dir.
 
 ```typescript
-import { useMermaidNavigation } from 'vitepress-mermaid-renderer';
+import { createMermaidRenderer } from 'vitepress-mermaid-renderer';
 
-const { zoomIn, zoomOut, resetView } = useMermaidNavigation({
-  minScale: 0.1, // varsayılan 0.2
-  maxScale: 20, // varsayılan 10
-  zoomStep: 1.5, // varsayılan 1.2
+createMermaidRenderer({
+  navigation: { minScale: 0.1, maxScale: 20, zoomStep: 1.5 },
 });
 ```
-
-Bu, varsayılan yakınlaştırma aralığının dar veya geniş olduğu erişilebilirlik
-veya diyagrama özel özelleştirme senaryolarında kullanışlıdır.
 
 ## Azaltılmış hareket
 

@@ -16,25 +16,30 @@ de gösterilmiştir.
 ::: code-group
 
 ```bash [bun]
-bun add vitepress-mermaid-renderer
+bun add vitepress-mermaid-renderer@^1.3.0 mermaid@12
 ```
 
 ```bash [npm]
-npm install vitepress-mermaid-renderer
+npm install vitepress-mermaid-renderer@^1.3.0 mermaid@12
 ```
 
 ```bash [yarn]
-yarn add vitepress-mermaid-renderer
+yarn add vitepress-mermaid-renderer@^1.3.0 mermaid@12
 ```
 
 ```bash [pnpm]
-pnpm add vitepress-mermaid-renderer
+pnpm add vitepress-mermaid-renderer@^1.3.0 mermaid@12
 ```
 
 :::
 
-Mermaid ve Vue peer dependency olarak beklenir. Bu docs projesi Mermaid
-`^11.16.1`, VitePress üzerinden Vue ve VitePress `^1.6.4` kullanır.
+Renderer 1.3, Vue 3 ile Mermaid 11, 12 ve 13 sürümlerini destekler. Örnekler
+VitePress 1.6.4 ve Mermaid 12.4.1 ile çalışır. VitePress 2 alpha desteği
+deneyseldir.
+
+Mermaid 13’e geçerken ayrı `@mermaid-js/mermaid-zenuml` bağımlılığını kaldırın.
+Bu eklentinin 1.0.1 sürümü yalnızca Mermaid 10–12 ile uyumludur. Mermaid 11 ve
+12 kullanan projeler ZenUML için eklentiyi koruyabilir.
 
 ## Renderer'ı `.vitepress/theme` içine bağlayın
 
@@ -42,7 +47,7 @@ Mermaid ve Vue peer dependency olarak beklenir. Bu docs projesi Mermaid
 aktif VitePress locale değerini araç çubuğu i18n API’sine bağlar.
 
 ```typescript
-import { h, nextTick, watch } from 'vue';
+import { h, defineComponent, onMounted, watch } from 'vue';
 import type { Theme } from 'vitepress';
 import DefaultTheme from 'vitepress/theme';
 import { useData } from 'vitepress';
@@ -75,52 +80,47 @@ const toolbarLocales = {
 
 export default {
   extends: DefaultTheme,
-  Layout: () => {
-    const { isDark, localeIndex } = useData();
+  Layout: defineComponent({
+    setup() {
+      const { isDark, localeIndex } = useData();
 
-    const initMermaid = () => {
-      const mermaidRenderer = createMermaidRenderer({
-        theme: isDark.value ? 'dark' : 'forest',
-      });
+      const initMermaid = () => {
+        const mermaidRenderer = createMermaidRenderer({
+          theme: isDark.value ? 'dark' : 'forest',
+        });
 
-      mermaidRenderer.setToolbar({
-        showLanguageLabel: false,
-        downloadFormat: 'svg',
-        fullscreenMode: 'browser',
-        desktop: {
-          copyCode: 'enabled',
-          toggleFullscreen: 'enabled',
-          resetView: 'enabled',
-          zoomOut: 'enabled',
-          zoomIn: 'enabled',
-          zoomLevel: 'enabled',
-          download: 'enabled',
-        },
-        fullscreen: {
-          copyCode: 'disabled',
-          toggleFullscreen: 'enabled',
-          resetView: 'disabled',
-          zoomLevel: 'disabled',
-          download: 'enabled',
-        },
-        i18n: {
-          localeIndex: localeIndex.value,
-          locales: toolbarLocales,
-        },
-      });
-    };
+        mermaidRenderer.setToolbar({
+          showLanguageLabel: false,
+          downloadFormat: 'svg',
+          fullscreenMode: 'browser',
+          desktop: {
+            copyCode: 'enabled',
+            toggleFullscreen: 'enabled',
+            resetView: 'enabled',
+            zoomOut: 'enabled',
+            zoomIn: 'enabled',
+            zoomLevel: 'enabled',
+            download: 'enabled',
+          },
+          fullscreen: {
+            copyCode: 'disabled',
+            toggleFullscreen: 'enabled',
+            resetView: 'disabled',
+            zoomLevel: 'disabled',
+            download: 'enabled',
+          },
+          i18n: {
+            localeIndex: localeIndex.value,
+            locales: toolbarLocales,
+          },
+        });
+      };
 
-    nextTick(() => initMermaid());
-
-    watch(
-      () => [isDark.value, localeIndex.value] as const,
-      () => {
-        initMermaid();
-      },
-    );
-
-    return h(DefaultTheme.Layout);
-  },
+      onMounted(initMermaid);
+      watch([isDark, localeIndex], initMermaid, { flush: 'post' });
+      return () => h(DefaultTheme.Layout);
+    },
+  }),
 } satisfies Theme;
 ```
 

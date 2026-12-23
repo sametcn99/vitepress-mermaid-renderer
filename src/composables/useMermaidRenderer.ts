@@ -26,11 +26,14 @@
  * @see {@link MermaidDiagram}    for the consuming component.
  */
 import { ref, onMounted, onUnmounted, nextTick, type Ref } from 'vue';
-import mermaid, {
-  type ExternalDiagramDefinition,
-  type MermaidConfig,
-} from 'mermaid';
+import type { ExternalDiagramDefinition, MermaidConfig } from 'mermaid';
+import { mergeConfig } from '../mergeConfig';
 
+type Mermaid = (typeof import('mermaid'))['default'];
+
+/** Only request the engine when a diagram actually enters the viewport. */
+const loadEngine = async (): Promise<Mermaid> =>
+  (await import('mermaid')).default;
 /**
  * Global promise chain that serialises all `mermaid.run()` invocations
  * across every `useMermaidRenderer` instance on the page.
@@ -40,12 +43,18 @@ import mermaid, {
  * tasks), a failure in one diagram does not block subsequent ones.
  */
 let renderPipeline: Promise<void> = Promise.resolve();
-let externalDiagramRegistration: Promise<void> | null = null;
+let externalDiagramRegistration: Promise<boolean> | null = null;
 
 /**
  * Matches diagrams handled by the optional ZenUML plugin (`zenuml` prefix).
  */
-const isZenUMLDiagram = (code: string): boolean => /^\s*zenuml/i.test(code);
+const isZenUMLDiagram = (code: string): boolean =>
+  /^zenuml\b/i.test(
+    code
+      .trimStart()
+      .replace(/^---\r?\n[\s\S]*?\r?\n---\s*/, '')
+      .replace(/^(?:%%[^\n]*\n\s*)*/, ''),
+  );
 
 /**
  * Registers optional Mermaid diagram plugins (currently ZenUML).
@@ -55,17 +64,28 @@ const isZenUMLDiagram = (code: string): boolean => /^\s*zenuml/i.test(code);
  * consumer has not installed `@mermaid-js/mermaid-zenuml`, the import
  * fails and resolves silently so all other diagram types keep working.
  */
-const registerExternalDiagrams = (code?: string): Promise<void> => {
-  if (code !== undefined && !isZenUMLDiagram(code)) return Promise.resolve();
+const registerExternalDiagrams = (
+  mermaid: Mermaid,
+  code: string,
+): Promise<boolean> => {
+  if (!isZenUMLDiagram(code)) return Promise.resolve(true);
+  // Mermaid 13 ships ZenUML. Respect plugins already installed by the host too.
+  if (
+    mermaid.getRegisteredDiagramsMetadata?.().some(({ id }) => id === 'zenuml')
+  )
+    return Promise.resolve(true);
   externalDiagramRegistration ??= (async () => {
     try {
       const { default: zenuml } =
         (await import('@mermaid-js/mermaid-zenuml')) as unknown as {
           default: ExternalDiagramDefinition;
         };
-      if (zenuml) await mermaid.registerExternalDiagrams([zenuml]);
+      if (!zenuml) return false;
+      await mermaid.registerExternalDiagrams([zenuml]);
+      return true;
     } catch {
-      // Optional plugin is not installed — render without it.
+      // Let the engine try any plugins registered directly by the host.
+      return false;
     }
   })();
   return externalDiagramRegistration;
@@ -76,11 +96,7 @@ export const resetExternalDiagramRegistration = (): void => {
   externalDiagramRegistration = null;
 };
 
-/**
- * Resets the global render pipeline so that stale promise chains from
- * previous route pages do not accumulate. Called by the route-change
- * handler in `MermaidRenderer.ts` before starting a fresh render pass.
- */
+/** Reset the shared task queue in isolated tests only. */
 export const resetRenderPipeline = (): void => {
   renderPipeline = Promise.resolve();
 };
@@ -133,6 +149,8 @@ export interface MermaidRendererState {
  * Action callbacks exposed by the {@link useMermaidRenderer} composable.
  */
 export interface MermaidRendererActions {
+  /** Create a temporary SVG with text labels for PNG and JPEG. */
+  rasterSource?: () => Promise<SVGElement>;
   /**
    * Renders a Mermaid diagram into the DOM element identified by `id`.
    *
@@ -215,8 +233,8 @@ export interface UseMermaidRendererOptions {
  * Creates reactive state and action callbacks for rendering a single
  * Mermaid diagram.
  *
- * On mount, the composable initialises the Mermaid library with merged
- * defaults and registers a listener for the
+ * The first render loads Mermaid and applies merged defaults.
+ * Mounting registers a listener for the
  * `vitepress-mermaid:config-updated` custom event so that runtime
  * config changes (e.g. theme switch) automatically re-render the
  * diagram.
@@ -252,7 +270,7 @@ export function useMermaidRenderer(
   /**
    * Sensible default Mermaid configuration used as the base layer.
    *
-   * Consumer-provided options (via `options.config`) are shallow-merged
+   * Consumer-provided options (via `options.config`) are recursively merged
    * on top of these defaults, and runtime config updates received
    * through the `vitepress-mermaid:config-updated` event are merged
    * last.
@@ -391,24 +409,57 @@ export function useMermaidRenderer(
     },
   };
 
-  /**
-   * Initialises the Mermaid library by merging the default config,
-   * the consumer-provided config, and any optional override into
-   * a single configuration object passed to `mermaid.initialize()`.
-   *
-   * @param overrideConfig - Optional additional overrides, typically
-   *   received from the `vitepress-mermaid:config-updated` event.
-   */
-  const initializeMermaid = (overrideConfig?: MermaidConfig) => {
-    const mergedConfig = {
-      ...defaultConfig,
-      ...options.config,
-      ...overrideConfig,
-    };
+  let config = mergeConfig(defaultConfig, options.config ?? {});
+  let disposed = false;
 
-    mermaid.initialize({
-      ...mergedConfig,
+  // Keep dark edge text legible on its background. Explicit theme
+  // variables always win and this default never leaks into lighter themes.
+  const engineConfig = () =>
+    config.theme === 'dark' && !config.themeVariables?.edgeLabelBackground
+      ? mergeConfig(config, {
+          themeVariables: { edgeLabelBackground: '#343434' },
+        })
+      : config;
+  const svgLabelConfig = () =>
+    mergeConfig(engineConfig(), {
+      htmlLabels: false,
+      flowchart: { htmlLabels: false },
     });
+
+  /** Re-render HTML labels as SVG text without mutating the visible diagram. */
+  const rasterSource = async (): Promise<SVGElement> => {
+    const context = lastRenderContext.value;
+    if (!context || disposed) throw new Error('Diagram unavailable');
+    let svg: SVGElement | undefined;
+    await enqueueMermaidRender(async () => {
+      if (disposed) return;
+      const mermaid = await loadEngine();
+      if (disposed) return;
+      const plain = svgLabelConfig();
+      const sandbox = document.createElement('div');
+      sandbox.style.cssText =
+        'position:absolute;left:-100000px;visibility:hidden';
+      document.body.appendChild(sandbox);
+      try {
+        mermaid.initialize(plain);
+        const result = await mermaid.render(
+          context.id + '-export',
+          context.code,
+          sandbox,
+        );
+        const root = new DOMParser().parseFromString(
+          result.svg,
+          'image/svg+xml',
+        ).documentElement;
+        if (root.localName !== 'svg') throw new Error('Invalid SVG');
+        svg = root as unknown as SVGElement;
+      } finally {
+        sandbox.remove();
+        mermaid.initialize(engineConfig());
+      }
+    });
+    if (!svg) throw new Error('Failed to prepare SVG');
+    return svg;
   };
 
   /**
@@ -423,7 +474,7 @@ export function useMermaidRenderer(
    */
   const handleConfigUpdated = (event: Event) => {
     const customEvent = event as CustomEvent<MermaidConfig | undefined>;
-    initializeMermaid(customEvent.detail);
+    config = mergeConfig(config, customEvent.detail ?? {});
 
     const context = lastRenderContext.value;
     if (!context) return;
@@ -524,7 +575,8 @@ export function useMermaidRenderer(
     maxRetries = 3,
   ): Promise<void> => {
     try {
-      let element = document.getElementById(id);
+      if (disposed) return;
+      const element = document.getElementById(id);
       if (!element) {
         console.warn(
           `[Mermaid] Diagram container element not found, attempt ${retryCount + 1}/${maxRetries + 1}`,
@@ -544,26 +596,54 @@ export function useMermaidRenderer(
         await beforeRender;
       }
 
-      element.textContent = code;
-      element.removeAttribute('data-processed');
+      if (disposed) return;
       renderError.value = false;
       renderErrorDetails.value = '';
       isRendered.value = false;
-
-      // Add a class to indicate rendering is in progress
       element.classList.add('mermaid-rendering');
 
       await enqueueMermaidRender(async () => {
+        let pluginAvailable = true;
         try {
-          await registerExternalDiagrams(code);
-          await mermaid.run({
-            nodes: [element],
-            suppressErrors: false,
-          });
+          if (disposed || !element.isConnected) return;
+          const mermaid = await loadEngine();
+          if (disposed) return;
+          mermaid.initialize(engineConfig());
+          pluginAvailable = await registerExternalDiagrams(mermaid, code);
+          if (disposed) return;
+          const run = () => {
+            element.textContent = code;
+            element.removeAttribute('data-processed');
+            return mermaid.run({ nodes: [element], suppressErrors: false });
+          };
+          await run();
+
+          // Early Mermaid 11 can leave empty, measured HTML labels after
+          // sanitization. Retry once with SVG text inside the same queue slot.
+          if (
+            !disposed &&
+            element.isConnected &&
+            Array.from(
+              element.querySelectorAll('.node .label foreignObject'),
+            ).some(
+              (label) =>
+                !label.hasChildNodes() &&
+                Number(label.getAttribute('width')) > 0 &&
+                Number(label.getAttribute('height')) > 0,
+            )
+          ) {
+            try {
+              mermaid.initialize(svgLabelConfig());
+              await run();
+            } finally {
+              mermaid.initialize(engineConfig());
+            }
+          }
 
           // Wait for the browser to paint the SVG before measuring sizes.
           await waitForPaint();
 
+          if (disposed || !element.isConnected) return;
           // Store original diagram size and apply container size adjustments
           if (element.firstElementChild) {
             const svgElement = element.querySelector('svg');
@@ -571,9 +651,9 @@ export function useMermaidRenderer(
               // Wait for SVG layout to settle before reading dimensions.
               await waitForPaint();
 
+              if (disposed || !element.isConnected) return;
               // Get the container dimensions
-              const containerElement =
-                element.parentElement?.querySelector('.diagram-wrapper');
+              const containerElement = element.closest('.diagram-wrapper');
               if (containerElement) {
                 // Apply container-based sizing for C4 and GitGraph diagrams
                 const diagramType = detectDiagramType(code);
@@ -610,11 +690,6 @@ export function useMermaidRenderer(
                       console.warn('Could not set viewBox for diagram:', error);
                     }
                   }
-
-                  // Force a reflow to ensure proper sizing
-                  svgElement.style.display = 'none';
-                  (svgElement as any).offsetHeight; // Trigger reflow
-                  svgElement.style.display = 'block';
                 }
               }
 
@@ -631,6 +706,7 @@ export function useMermaidRenderer(
           // Emit an event when rendering is complete
           options.onRenderComplete?.({ id, success: true });
         } catch (error) {
+          if (disposed) return;
           console.error('Failed to render mermaid diagram:', error);
           renderError.value = true;
           renderErrorDetails.value =
@@ -638,13 +714,22 @@ export function useMermaidRenderer(
               ? error.toString()
               : 'Unknown error rendering diagram';
 
+          if (!pluginAvailable) {
+            renderErrorDetails.value +=
+              ' · Mermaid 11/12 requires @mermaid-js/mermaid-zenuml.';
+          }
           // Still mark as rendered to display the error message
           isRendered.value = true;
 
           // Emit error event
           options.onRenderComplete?.({ id, success: false, error });
 
-          if (typeof window !== 'undefined' && retryCount === 0) {
+          if (
+            pluginAvailable &&
+            typeof window !== 'undefined' &&
+            retryCount === 0
+          ) {
+            if (retryTimeoutHandle) clearTimeout(retryTimeoutHandle);
             retryTimeoutHandle = setTimeout(() => {
               retryTimeoutHandle = null;
               void renderMermaidDiagram(id, code, retryCount + 1, maxRetries);
@@ -667,12 +752,11 @@ export function useMermaidRenderer(
     }
   };
 
-  // Initialize mermaid with default or provided config
+  // Defer engine loading until the first render.
   onMounted(() => {
     // Set mounted to true only in client environment
     mounted.value = true;
 
-    initializeMermaid();
     document.addEventListener(
       'vitepress-mermaid:config-updated',
       handleConfigUpdated,
@@ -680,6 +764,8 @@ export function useMermaidRenderer(
   });
 
   onUnmounted(() => {
+    disposed = true;
+    mounted.value = false;
     if (retryTimeoutHandle) {
       clearTimeout(retryTimeoutHandle);
       retryTimeoutHandle = null;
@@ -699,6 +785,7 @@ export function useMermaidRenderer(
     originalDiagramSize,
 
     // Actions
+    rasterSource,
     renderMermaidDiagram,
     detectDiagramType,
   };

@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "removeComments": true,
+    "types": []
+  },
+  "include": ["src/index.ts", "src/types/*.d.ts"]
+}

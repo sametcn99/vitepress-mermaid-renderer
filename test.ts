@@ -1,3 +1,5 @@
+import manifest from './package.json';
+
 type Command = string[];
 
 interface CommandOptions {
@@ -145,7 +147,7 @@ class PackageManager {
   }
 
   async installDependencies() {
-    await this.runner.run(['bun', 'install']);
+    await this.runner.run(['bun', 'install', '--frozen-lockfile']);
   }
 
   async removePackage(pkg: string) {
@@ -186,7 +188,10 @@ class TestWorkflow {
   private async cleanArtifacts() {
     this.logger.step('Cleaning previous build artifacts');
 
-    const archives = await this.fileManager.listMatching('*.tgz', this.rootDir);
+    const archives = await this.fileManager.listMatching(
+      `${manifest.name}-${manifest.version}.tgz`,
+      this.rootDir,
+    );
     for (const archive of archives) {
       this.logger.subStep(`Removing package: ${archive}`);
       await this.fileManager.remove(archive);
@@ -217,7 +222,7 @@ class TestWorkflow {
           'Cleaning VitePress cache',
         );
         await this.fileManager.removeSafeItem(
-          'dist',
+          '.vitepress/dist',
           'Cleaning dist directory',
         );
         await this.fileManager.removeSafeItem(
@@ -225,6 +230,7 @@ class TestWorkflow {
           'Removing local package',
         );
 
+        await this.packageManager.installDependencies();
         this.logger.step('Installing local package');
         const packageFile = await this.findPackageArchive();
         if (!packageFile) {
@@ -259,7 +265,10 @@ class TestWorkflow {
   }
 
   private async findPackageArchive() {
-    const archives = await this.fileManager.listMatching('*.tgz', this.rootDir);
+    const archives = await this.fileManager.listMatching(
+      `${manifest.name}-${manifest.version}.tgz`,
+      this.rootDir,
+    );
     const archive = archives[0];
     return archive ? `../${archive}` : null;
   }

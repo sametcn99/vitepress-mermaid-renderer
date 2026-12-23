@@ -52,8 +52,9 @@ bun run docs:preview
 
 ## Package Updates
 
-Keep the docs dependency, installation snippets, toolbar i18n examples, and
-runtime behavior aligned with the current package behavior.
+The site imports the renderer directly from the repository's src directory.
+Use `bun install --frozen-lockfile` inside docs. The Vite 6 override keeps
+the VitePress 1 site off the old Vite 5 development server.
 
 When package behavior changes, update these files together:
 
@@ -72,3 +73,13 @@ rm -rf node_modules .vitepress/cache dist
 bun install
 bun run docs:dev
 ```
+
+## Build and verify
+
+Build from a checkout that includes the sibling `src/` directory. In Vercel,
+use the `docs` project root with files outside the root included. For Docker,
+run `docker build -f docs/Dockerfile .` from the repository root.
+
+After building, run `bun run test:docs` from the repository root. Set
+`DOCS_ORIGIN` to a preview URL to run the same checks against a deployment.
+The release workflow checks the public site after publishing.
