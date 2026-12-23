@@ -30,7 +30,7 @@
     "vitepress": "^1.6.4"
   },
   "dependencies": {
-    "mermaid": "^12.4.1",
+    "mermaid": "^13.0.0",
     "vue": "^3.5.48",
     "@mermaid-js/mermaid-zenuml": "^1.0.1"
   },
