@@ -26,8 +26,7 @@
  * @see {@link MermaidDiagram}    for the consuming component.
  */
 import { ref, onMounted, onUnmounted, nextTick, type Ref } from 'vue';
-import type { ExternalDiagramDefinition, MermaidConfig } from 'mermaid';
-import { mergeConfig } from '../mergeConfig';
+import { mergeConfig, type MermaidConfig } from '../mergeConfig.js';
 
 type Mermaid = (typeof import('mermaid'))['default'];
 
@@ -78,7 +77,7 @@ const registerExternalDiagrams = (
     try {
       const { default: zenuml } =
         (await import('@mermaid-js/mermaid-zenuml')) as unknown as {
-          default: ExternalDiagramDefinition;
+          default: Parameters<Mermaid['registerExternalDiagrams']>[0][number];
         };
       if (!zenuml) return false;
       await mermaid.registerExternalDiagrams([zenuml]);

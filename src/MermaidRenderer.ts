@@ -31,8 +31,7 @@
  */
 import { h, render } from 'vue';
 import MermaidDiagram from './MermaidDiagram.vue';
-import type { MermaidConfig } from 'mermaid';
-import { mergeConfig } from './mergeConfig.js';
+import { mergeConfig, type MermaidConfig } from './mergeConfig.js';
 import type { MermaidNavigationOptions } from './composables/useMermaidNavigation.js';
 import {
   resolveToolbarConfig,

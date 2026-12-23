@@ -160,7 +160,7 @@ import {
   watch,
 } from 'vue';
 import type { MermaidRendererOptions } from './MermaidRenderer';
-import type { MermaidConfig } from 'mermaid';
+import type { MermaidConfig } from './mergeConfig.js';
 import MermaidControls from './components/MermaidControls.vue';
 import MermaidError from './components/MermaidError.vue';
 import {

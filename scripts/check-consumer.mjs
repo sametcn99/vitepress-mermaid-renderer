@@ -69,7 +69,7 @@ try {
   write(
     'consumer.ts',
     `import {createMermaidRenderer, type MermaidRendererOptions, type MermaidToolbarOptions, useMermaidNavigation} from 'vitepress-mermaid-renderer';
-const options: MermaidRendererOptions = {theme:'forest', securityLevel:'strict', navigation:{maxScale:4}};
+const options: MermaidRendererOptions = {theme:'forest', securityLevel:'strict', htmlLabels:false, flowchart:{htmlLabels:false, useMaxWidth:true}, navigation:{maxScale:4}};
 const toolbar: MermaidToolbarOptions = {desktop:{toggleToolbar:'enabled'}};
 createMermaidRenderer(options).setToolbar(toolbar);
 useMermaidNavigation({minScale:0.2}).resetView();`,

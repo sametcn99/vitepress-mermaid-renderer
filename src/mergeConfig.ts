@@ -1,4 +1,11 @@
-import type { MermaidConfig } from 'mermaid';
+import type { MermaidConfig as EngineConfig } from 'mermaid';
+
+// Mermaid 13 removed these options from its types. Existing configurations
+// can still be shared with sites using Mermaid 11 and 12.
+export type MermaidConfig = EngineConfig & {
+  htmlLabels?: boolean;
+  flowchart?: EngineConfig['flowchart'] & { htmlLabels?: boolean };
+};
 
 /** Merge plain config objects. Preserve callback values and replace arrays. */
 export function mergeConfig(

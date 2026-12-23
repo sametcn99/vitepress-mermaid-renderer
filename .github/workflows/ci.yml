@@ -2,6 +2,9 @@ name: CI
 
 on:
   push:
+    # Dependabot also opens a PR for each branch. Run the matrix once per update.
+    branches-ignore: ["dependabot/**"]
+    tags: ["**"]
   pull_request:
   workflow_call:
   schedule:
