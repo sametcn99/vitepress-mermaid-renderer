@@ -647,6 +647,20 @@ export function useMermaidRenderer(
           if (element.firstElementChild) {
             const svgElement = element.querySelector('svg');
             if (svgElement) {
+              // Mermaid 13 can emit an unnamed image. Keep author-supplied
+              // names and reuse the host's label only when one is missing.
+              if (
+                svgElement.matches('[role="img"]') &&
+                !svgElement.getAttribute('aria-label')?.trim() &&
+                !svgElement.getAttribute('aria-labelledby')?.trim() &&
+                !svgElement.querySelector(':scope > title')?.textContent?.trim()
+              ) {
+                const label = element
+                  .closest('[aria-label]')
+                  ?.getAttribute('aria-label');
+                if (label) svgElement.setAttribute('aria-label', label);
+              }
+
               // Wait for SVG layout to settle before reading dimensions.
               await waitForPaint();
 

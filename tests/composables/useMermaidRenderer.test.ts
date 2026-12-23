@@ -125,6 +125,27 @@ describe('useMermaidRenderer', () => {
     },
   );
 
+  it.each([
+    ['<svg role="img"></svg>', 'Order flow'],
+    ['<svg role="img" aria-label="Checkout"></svg>', 'Checkout'],
+    ['<svg role="img"><title>Order status</title></svg>', null],
+    ['<svg role="img" aria-labelledby="heading"></svg>', null],
+    ['<svg role="presentation"></svg>', null],
+  ])('only names unlabelled SVG images (%s)', async (markup, expected) => {
+    const wrapper = mountHost();
+    const host = wrapper.vm as unknown as HostExpose;
+    const element = document.getElementById('mermaid-host')!;
+    element.setAttribute('aria-label', 'Order flow');
+    mermaidMocks.run.mockImplementationOnce(() => {
+      element.innerHTML = markup;
+    });
+    await host.renderMermaidDiagram('mermaid-host', 'flowchart LR; A-->B');
+    expect(element.querySelector('svg')?.getAttribute('aria-label')).toBe(
+      expected,
+    );
+    wrapper.unmount();
+  });
+
   describe('detectDiagramType', () => {
     it.each([
       ['flowchart LR\nA-->B', 'flowchart'],
