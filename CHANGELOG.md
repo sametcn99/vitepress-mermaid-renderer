@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1
+
+- Remove the unused type-fest dependency from the published package.
+- Use Mermaid 13 and its built-in ZenUML support in the documentation and
+  test project. Keep support for Mermaid 11 and 12 with optional ZenUML.
+- Refresh the build and lint tools and update the glob and minimatch overrides.
+
 ## 1.3.0
 
 - Support Mermaid 13 including built-in ZenUML. Keep Mermaid 11 and 12

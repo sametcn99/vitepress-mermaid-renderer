@@ -35,7 +35,9 @@ export default defineConfig({
   cleanUrls: true,
   vite: {
     server: { fs: { allow: ['.', '../src'] } },
-    resolve: { dedupe: ['vue', 'mermaid', '@mermaid-js/mermaid-zenuml'] },
+    resolve: { dedupe: ['vue', 'mermaid'] },
+    // Mermaid 13 includes ZenUML. The legacy plugin is optional in the library source.
+    build: { rollupOptions: { external: ['@mermaid-js/mermaid-zenuml'] } },
   },
   srcExclude: ['README.md'],
   rewrites: rewriteContentPath,

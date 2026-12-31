@@ -16,25 +16,25 @@ do not use Bun.
 ::: code-group
 
 ```bash [bun]
-bun add vitepress-mermaid-renderer@^1.3.0 mermaid@12
+bun add vitepress-mermaid-renderer@^1.3.1 mermaid@13
 ```
 
 ```bash [npm]
-npm install vitepress-mermaid-renderer@^1.3.0 mermaid@12
+npm install vitepress-mermaid-renderer@^1.3.1 mermaid@13
 ```
 
 ```bash [yarn]
-yarn add vitepress-mermaid-renderer@^1.3.0 mermaid@12
+yarn add vitepress-mermaid-renderer@^1.3.1 mermaid@13
 ```
 
 ```bash [pnpm]
-pnpm add vitepress-mermaid-renderer@^1.3.0 mermaid@12
+pnpm add vitepress-mermaid-renderer@^1.3.1 mermaid@13
 ```
 
 :::
 
 Renderer 1.3 supports Vue 3 and Mermaid 11, 12 and 13. The examples run on
-VitePress 1.6.4 and Mermaid 12.4.1. VitePress 2 alpha support is experimental.
+VitePress 1.6.4 and Mermaid 13.0.0. VitePress 2 alpha support is experimental.
 
 When upgrading to Mermaid 13, remove the separate `@mermaid-js/mermaid-zenuml`
 dependency. Version 1.0.1 only accepts Mermaid 10–12. Existing Mermaid 11 and 12

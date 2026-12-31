@@ -16,25 +16,25 @@ de gösterilmiştir.
 ::: code-group
 
 ```bash [bun]
-bun add vitepress-mermaid-renderer@^1.3.0 mermaid@12
+bun add vitepress-mermaid-renderer@^1.3.1 mermaid@13
 ```
 
 ```bash [npm]
-npm install vitepress-mermaid-renderer@^1.3.0 mermaid@12
+npm install vitepress-mermaid-renderer@^1.3.1 mermaid@13
 ```
 
 ```bash [yarn]
-yarn add vitepress-mermaid-renderer@^1.3.0 mermaid@12
+yarn add vitepress-mermaid-renderer@^1.3.1 mermaid@13
 ```
 
 ```bash [pnpm]
-pnpm add vitepress-mermaid-renderer@^1.3.0 mermaid@12
+pnpm add vitepress-mermaid-renderer@^1.3.1 mermaid@13
 ```
 
 :::
 
 Renderer 1.3, Vue 3 ile Mermaid 11, 12 ve 13 sürümlerini destekler. Örnekler
-VitePress 1.6.4 ve Mermaid 12.4.1 ile çalışır. VitePress 2 alpha desteği
+VitePress 1.6.4 ve Mermaid 13.0.0 ile çalışır. VitePress 2 alpha desteği
 deneyseldir.
 
 Mermaid 13’e geçerken ayrı `@mermaid-js/mermaid-zenuml` bağımlılığını kaldırın.

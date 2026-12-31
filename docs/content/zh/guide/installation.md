@@ -14,25 +14,25 @@ sidebarDepth: 2
 ::: code-group
 
 ```bash [bun]
-bun add vitepress-mermaid-renderer@^1.3.0 mermaid@12
+bun add vitepress-mermaid-renderer@^1.3.1 mermaid@13
 ```
 
 ```bash [npm]
-npm install vitepress-mermaid-renderer@^1.3.0 mermaid@12
+npm install vitepress-mermaid-renderer@^1.3.1 mermaid@13
 ```
 
 ```bash [yarn]
-yarn add vitepress-mermaid-renderer@^1.3.0 mermaid@12
+yarn add vitepress-mermaid-renderer@^1.3.1 mermaid@13
 ```
 
 ```bash [pnpm]
-pnpm add vitepress-mermaid-renderer@^1.3.0 mermaid@12
+pnpm add vitepress-mermaid-renderer@^1.3.1 mermaid@13
 ```
 
 :::
 
 Renderer 1.3 支持 Vue 3 和 Mermaid 11、12、13。示例使用 VitePress
-1.6.4 和 Mermaid 12.4.1。对 VitePress 2 alpha 的支持仍在实验中。
+1.6.4 和 Mermaid 13.0.0。对 VitePress 2 alpha 的支持仍在实验中。
 
 升级至 Mermaid 13 时，请移除单独安装的 `@mermaid-js/mermaid-zenuml`
 依赖。该插件的 1.0.1 版本只支持 Mermaid 10–12。使用 Mermaid
