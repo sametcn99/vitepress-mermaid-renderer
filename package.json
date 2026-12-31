@@ -109,6 +109,9 @@
     "node": ">=16.0.0"
   },
   "packageManager": "bun@1.5.0",
+  "dependencies": {
+    "type-fest": "^4.41.0"
+  },
   "overrides": {
     "glob": "15.0.20",
     "minimatch": "11.0.33"
